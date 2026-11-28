@@ -99,14 +99,14 @@ export default function App() {
             style={{ background: "#EA580C", fontWeight: "bold", fontSize: "0.8rem", padding: "5px 10px" }}
             onClick={() => go("sahayak")}
           >
-            🎙️ Sahayak Portal
+            {t("nav.portalBtn")}
           </button>
-          <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">
+          <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label={t("nav.brandSubtitle")}>
             {LANGS.map((l) => <option key={l.code} value={l.code}>{l.script}</option>)}
           </select>
           {signedIn
-            ? <button className="link" onClick={endSession}>{isGuest ? "End guest session" : "Sign out"}</button>
-            : supabaseConfigured && <button className="link" onClick={() => go("login")}>Sign in</button>}
+            ? <button className="link" onClick={endSession}>{isGuest ? t("nav.endGuestSession") : t("nav.signOut")}</button>
+            : supabaseConfigured && <button className="link" onClick={() => go("login")}>{t("nav.signIn")}</button>}
         </div>
       </header>
       <main>
@@ -137,9 +137,9 @@ export default function App() {
         {tab === "admin" && (isAdmin ? <Verify /> : <p className="warn">Admin access only.</p>)}
       </main>
       <nav>
-        {isAdmin && <button className={tab === "admin" ? "on" : ""} onClick={() => go("admin")}>Admin</button>}
+        {isAdmin && <button className={tab === "admin" ? "on" : ""} onClick={() => go("admin")}>{t("nav.admin")}</button>}
         {TABS.map((x) => (
-          <button key={x} className={tab === x ? "on" : ""} onClick={() => go(x)} title={PROTECTED.includes(x) && !signedIn ? "Sign in required" : PROTECTED.includes(x) && isGuest ? "Not available in guest mode" : undefined}>
+          <button key={x} className={tab === x ? "on" : ""} onClick={() => go(x)} title={PROTECTED.includes(x) && !signedIn ? t("nav.signIn") : undefined}>
             {t(x)}{x === "track" && unread > 0 && <i className="dot">{unread}</i>}
           </button>
         ))}

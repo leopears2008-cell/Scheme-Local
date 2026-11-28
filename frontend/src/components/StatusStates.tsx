@@ -1,3 +1,5 @@
+import { useApp } from "../lib/state";
+
 /** Reusable loading skeleton — shows 3 card-shaped shimmer blocks. */
 export function LoadingCards({ count = 3 }: { count?: number }) {
   return (
@@ -43,13 +45,14 @@ export function ErrorBanner({
   message: string;
   onRetry?: () => void;
 }) {
+  const { t } = useApp();
   return (
     <div className="error-state" role="alert">
       <div className="error-icon">⚠️</div>
       <p>{message}</p>
       {onRetry && (
         <button onClick={onRetry} className="link">
-          Try again
+          {t("status.tryAgain")}
         </button>
       )}
     </div>

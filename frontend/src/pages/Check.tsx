@@ -43,7 +43,7 @@ export default function Check({ go }: { go: (t: any, id?: string) => void }) {
 
       {DEMO_ENABLED && (
         <div className="row small">
-          <button className="link" onClick={() => setF({ ...DEMO_PROFILE })}>Load sample profile (synthetic)</button>
+          <button className="link" onClick={() => setF({ ...DEMO_PROFILE })}>{t("check.loadSample")}</button>
           <span className="muted">{DEMO_NOTE}</span>
         </div>
       )}
@@ -62,7 +62,7 @@ export default function Check({ go }: { go: (t: any, id?: string) => void }) {
           <label htmlFor="chk-occ">{t("occupation")}
             <select id="chk-occ" value={v("occupation")} onChange={set("occupation")}>
               <option value="" />
-              {OCC.map((o) => <option key={o} value={o}>{o}</option>)}
+              {OCC.map((o) => <option key={o} value={o}>{t(`occupation.${o}`)}</option>)}
             </select>
           </label>
           <label htmlFor="chk-income">{t("income")}<input id="chk-income" type="number" value={v("annualIncome")} onChange={set("annualIncome")} min="0" /></label>
@@ -74,24 +74,24 @@ export default function Check({ go }: { go: (t: any, id?: string) => void }) {
             </select>
           </label>
           <label htmlFor="chk-land">{t("land")}<input id="chk-land" type="number" step="0.01" min="0" value={v("landHectares")} onChange={set("landHectares")} /></label>
-          <label htmlFor="chk-unit">Land unit
+          <label htmlFor="chk-unit">{t("check.landUnit")}
             <select id="chk-unit" value={v("landUnit") || "hectare"} onChange={set("landUnit")}>
-              <option value="hectare">hectares</option>
-              <option value="acre">acres</option>
+              <option value="hectare">{t("check.hectares")}</option>
+              <option value="acre">{t("check.acres")}</option>
             </select>
           </label>
         </div>
       </fieldset>
 
       <button onClick={run} disabled={loading} aria-busy={loading}>
-        {loading ? "Checking…" : t("checkNow")}
+        {loading ? t("check.checking") : t("checkNow")}
       </button>
 
       {err && <ErrorBanner message={err} onRetry={() => setErr("")} />}
 
       {loading && (
         <div role="status" aria-live="polite" className="muted small" style={{ marginTop: 12 }}>
-          Checking your eligibility…
+          {t("check.checking")}
         </div>
       )}
 
@@ -101,7 +101,7 @@ export default function Check({ go }: { go: (t: any, id?: string) => void }) {
             {(["ELIGIBLE", "POSSIBLE_MATCH", "NEEDS_VERIFICATION"] as const).map((k) => `${t(k)}: ${res.counts[k]}`).join(" · ")}
           </p>
           {shown.length === 0 && (
-            <p className="muted small">No matching schemes found. Try adjusting your details.</p>
+            <p className="muted small">{t("check.noMatching")}</p>
           )}
           {shown.map((r) => (
             <div className="card" key={r.scheme_id}>
@@ -110,7 +110,7 @@ export default function Check({ go }: { go: (t: any, id?: string) => void }) {
                 <VerdictBadge v={r.verdict} />
               </div>
               <p className="muted small">
-                {label("category", r.category)}{r.state ? ` · ${r.state}` : ""} · {r.criteria_met} of {r.criteria_total} checks met (not a probability of approval)
+                {label("category", r.category)}{r.state ? ` · ${r.state}` : ""} · {r.criteria_met} of {r.criteria_total} {t("check.checksMet")}
               </p>
               <ul className="criteria" aria-label={`Criteria for ${r.name}`}>
                 {r.criteria.map((c, i) => (
@@ -124,7 +124,7 @@ export default function Check({ go }: { go: (t: any, id?: string) => void }) {
                 <><p className="small warn">{t("POSSIBLE_HINT")}</p><p className="small">{r.eligibility_text.join(" ")}</p></>
               )}
               {r.source_url && !r.source_official && (
-                <p className="small warn">Source is not a government website. Confirm on an official source.</p>
+                <p className="small warn">{t("check.notGovt")}</p>
               )}
               <div className="row small">
                 {r.source_url && <a href={r.source_url} target="_blank" rel="noreferrer" aria-label={`Official source for ${r.name}`}>{t("official")} ↗</a>}
@@ -133,7 +133,7 @@ export default function Check({ go }: { go: (t: any, id?: string) => void }) {
             </div>
           ))}
           {!more && res.results.some((r) => r.verdict === "NEEDS_VERIFICATION") && (
-            <button className="link" onClick={() => setMore(true)}>Show all results (including needs-review) →</button>
+            <button className="link" onClick={() => setMore(true)}>{t("check.showAll")}</button>
           )}
         </section>
       )}

@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --test tests/bytes.test.mjs tests/contracts.test.mjs"
+    "test": "node --test tests/bytes.test.mjs tests/contracts.test.mjs tests/i18n.test.mjs && node tests/verify-i18n-keys.mjs && node tests/verify-schemes.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

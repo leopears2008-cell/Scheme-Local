@@ -5,28 +5,27 @@ import { LoadingCards, EmptyState, ErrorBanner } from "../components/StatusState
 import { speak, stopSpeaking } from "../lib/voice";
 
 const VILLAGE_TOPICS = [
-  { label: "🚜 PM-KISAN (₹6000)", labelTa: "🚜 பி.எம் கிசான்", query: "PM Kisan" },
-  { label: "🌾 Crop Insurance", labelTa: "🌾 பயிர் காப்பீடு", query: "Crop Insurance PMFBY" },
-  { label: "💧 Drip & Irrigation", labelTa: "💧 சொட்டு நீர் பாசனம்", query: "irrigation subsidy" },
-  { label: "🌱 Fertilizer & Seeds", labelTa: "🌱 உரம் & விதை மானியம்", query: "fertilizer subsidy" },
-  { label: "🍚 Ration & Food", labelTa: "🍚 ரேஷன் திட்டம்", query: "ration food grain" },
-  { label: "👵 Old Age Pension", labelTa: "👵 முதியோர் ஓய்வூதியம்", query: "Old Age Pension" },
-  { label: "🏠 Housing (PMAY)", labelTa: "🏠 வீடு திட்டம்", query: "Housing Awas" },
-  { label: "🐄 Dairy & Animals", labelTa: "🐄 கால்நடை பராமரிப்பு", query: "dairy animal husbandry" }
+  { key: "village.pmKisan", query: "PM Kisan" },
+  { key: "village.cropInsurance", query: "Crop Insurance PMFBY" },
+  { key: "village.irrigation", query: "irrigation subsidy" },
+  { key: "village.fertilizer", query: "fertilizer subsidy" },
+  { key: "village.ration", query: "ration food grain" },
+  { key: "village.oldAgePension", query: "Old Age Pension" },
+  { key: "village.housing", query: "Housing Awas" },
+  { key: "village.dairy", query: "dairy animal husbandry" }
 ];
 
-function shareToWhatsApp(s: Scheme, lang: string) {
-  const isTa = lang === "ta";
+function shareToWhatsApp(s: Scheme, t: (key: string) => string) {
   const title = `🏛️ *${s.name}*`;
-  const benefit = `💰 *${isTa ? "பயன்கள்" : "Benefits"}:* ${s.benefit || "Government benefit"}`;
+  const benefit = `💰 *${t("share.benefits")}:* ${s.benefit || "Government benefit"}`;
   const elig = s.eligibility_rules && s.eligibility_rules.length > 0
-    ? `📋 *${isTa ? "தகுதி" : "Eligibility"}:* ${s.eligibility_rules.slice(0, 3).join("; ")}`
+    ? `📋 *${t("share.eligibility")}:* ${s.eligibility_rules.slice(0, 3).join("; ")}`
     : "";
   const docs = s.documents_required && s.documents_required.length > 0
-    ? `📄 *${isTa ? "ஆவணங்கள்" : "Documents"}:* ${s.documents_required.slice(0, 4).join(", ")}`
+    ? `📄 *${t("share.documents")}:* ${s.documents_required.slice(0, 4).join(", ")}`
     : "";
-  const link = `🌐 *${isTa ? "அரசு வலைத்தளம்" : "Official Link"}:* ${s.source_url || "https://scheme-local.vercel.app"}`;
-  const promo = `Shared via SchemeLocal: https://scheme-local.vercel.app/#find?q=${encodeURIComponent(s.name)}`;
+  const link = `🌐 *${t("share.officialLink")}:* ${s.source_url || "https://scheme-local.vercel.app"}`;
+  const promo = `${t("share.sharedVia")}: https://scheme-local.vercel.app/#find?q=${encodeURIComponent(s.name)}`;
 
   const text = [title, benefit, elig, docs, link, promo].filter(Boolean).join("\n\n");
   const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
@@ -74,20 +73,20 @@ export function SchemeDetail({
         <button
           type="button"
           className="whatsapp-btn"
-          onClick={() => shareToWhatsApp(s, lang)}
-          title="Share on WhatsApp"
+          onClick={() => shareToWhatsApp(s, t)}
+          title={t("share.btn")}
         >
-          📱 {lang === "ta" ? "வாட்ஸ்அப் பகிர்வு" : "Share on WhatsApp"}
+          📱 {t("share.btn")}
         </button>
         <button
           type="button"
           className={`voice-btn ${isSpeaking ? "active" : ""}`}
           onClick={() => (isSpeaking ? onStopSpeak?.() : onSpeak?.(s))}
-          title={isSpeaking ? "Stop voice readout" : "Listen to scheme"}
+          title={isSpeaking ? t("audio.stop") : t("audio.listen")}
         >
           {isSpeaking
-            ? "⏹️ " + (lang === "ta" ? "நிறுத்து" : "Stop")
-            : "🔊 " + (lang === "ta" ? "குரலில் கேளுங்கள்" : "Listen")}
+            ? "⏹️ " + t("audio.stop")
+            : "🔊 " + t("audio.listen")}
         </button>
       </div>
     </div>
@@ -150,7 +149,7 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
     setSpeakingId(s.scheme_id);
     const textToSpeak = `${s.name}. ${s.benefit || ""}. ${
       s.eligibility_rules && s.eligibility_rules.length > 0
-        ? (lang === "ta" ? "தகுதிகள்: " : "Eligibility: ") + s.eligibility_rules.slice(0, 3).join(". ")
+        ? t("audio.eligibilityPrefix") + s.eligibility_rules.slice(0, 3).join(". ")
         : ""
     }`;
     speak(textToSpeak, lang)
@@ -211,8 +210,8 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
   };
 
   return (
-    <section ref={listRef} aria-label="Find government schemes">
-      <label htmlFor="scheme-search" className="sr-only">Search schemes</label>
+    <section ref={listRef} aria-label={t("find")}>
+      <label htmlFor="scheme-search" className="sr-only">{t("searchPlaceholder")}</label>
       <input
         id="scheme-search"
         className="search"
@@ -224,10 +223,10 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
       />
 
       {/* Village & Rural Popular Topics */}
-      <div className="village-chips" role="group" aria-label="Popular village schemes">
+      <div className="village-chips" role="group" aria-label={t("allCategories")}>
         {VILLAGE_TOPICS.map((topic) => {
           const isSelected = q.toLowerCase() === topic.query.toLowerCase();
-          const displayLabel = lang === "ta" ? topic.labelTa : topic.label;
+          const displayLabel = t(topic.key);
           return (
             <button
               key={topic.query}
@@ -248,15 +247,15 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
       </div>
 
       <div className="filters" role="group" aria-label="Filter schemes">
-        <label htmlFor="cat-filter" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}>Category</label>
-        <select id="cat-filter" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
+        <label htmlFor="cat-filter" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}>{t("category")}</label>
+        <select id="cat-filter" value={category} onChange={(e) => setCategory(e.target.value)} aria-label={t("category")}>
           <option value="">{t("allCategories")}</option>
           {meta && Object.entries(meta.categories).map(([k, n]) => (
             <option key={k} value={k}>{label("category", k)} ({n})</option>
           ))}
         </select>
-        <label htmlFor="state-filter" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}>State</label>
-        <select id="state-filter" value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
+        <label htmlFor="state-filter" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}>{t("state")}</label>
+        <select id="state-filter" value={state} onChange={(e) => setState(e.target.value)} aria-label={t("state")}>
           <option value="">{t("allStates")}</option>
           {meta && Object.keys(meta.states).filter((s) => s !== "central").map((s) => (
             <option key={s} value={s}>{s}</option>
@@ -265,7 +264,7 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
       </div>
 
       <p className="muted small" aria-live="polite">
-        {!loading && `${total} ${t("results")}${meta ? ` · ${meta.verification?.verified ?? 0} ✓ verified` : ""}`}
+        {!loading && `${total} ${t("results")}${meta ? ` · ${meta.verification?.verified ?? 0} ✓ ${t("verified")}` : ""}`}
       </p>
 
       {loading && <LoadingCards count={4} />}
@@ -279,13 +278,13 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
       {!loading && !error && items.length === 0 && (
         <EmptyState
           icon="🔍"
-          title="No schemes found"
+          title={t("status.noSchemesFound")}
           body={
             q
-              ? `No schemes found for "${q}". Try simple keywords like "farmer", "agriculture", "PM Kisan", "subsidy", or clear filters.`
+              ? `No schemes found for "${q}". Try simple keywords, or clear filters.`
               : "No schemes match the current filters."
           }
-          action={<button className="link" onClick={() => { setQ(""); setCategory(""); setState(""); }}>Clear filters</button>}
+          action={<button className="link" onClick={() => { setQ(""); setCategory(""); setState(""); }}>{t("status.clearFilters")}</button>}
         />
       )}
 
@@ -310,10 +309,10 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
                   e.stopPropagation();
                   speakingId === s.scheme_id ? handleStopSpeak() : handleSpeak(s);
                 }}
-                aria-label={speakingId === s.scheme_id ? "Stop voice" : `Listen to ${s.name}`}
-                title={speakingId === s.scheme_id ? "Stop audio readout" : "Listen to scheme"}
+                aria-label={speakingId === s.scheme_id ? t("audio.stop") : `${t("audio.listen")} ${s.name}`}
+                title={speakingId === s.scheme_id ? t("audio.stop") : t("audio.listen")}
               >
-                {speakingId === s.scheme_id ? "⏹️" : "🔊"} {lang === "ta" ? "கேளுங்கள்" : "Listen"}
+                {speakingId === s.scheme_id ? "⏹️" : "🔊"} {t("audio.listen")}
               </button>
               <button
                 className="link"
@@ -327,7 +326,7 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
           <p className="muted small">{label("category", s.category)}{s.state ? ` · ${s.state}` : " · India"}</p>
           {s.benefit
             ? <p>{s.benefit.slice(0, 160)}{s.benefit.length > 160 ? "…" : ""}</p>
-            : <p className="warn small">Details pending official verification. Check the official source before applying.</p>}
+            : <p className="warn small">{t("status.pendingVerification")}</p>}
           {open === s.scheme_id && (
             <SchemeDetail
               s={s}

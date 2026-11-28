@@ -38,7 +38,7 @@ export default function Apply({ initial, go }: { initial: string; go: (t: any, o
   const sendMobileOtp = async () => {
     const cleanNum = mobile.replace(/\D/g, "");
     if (cleanNum.length !== 10) {
-      setOtpMsg("Please enter a valid 10-digit mobile number");
+      setOtpMsg(t("apply.enter10Digit"));
       return;
     }
     setOtpSending(true);
@@ -52,12 +52,12 @@ export default function Apply({ initial, go }: { initial: string; go: (t: any, o
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setOtpStep(2);
-        setOtpMsg(`OTP sent to +91 ${cleanNum}`);
+        setOtpMsg(t("apply.otpSent").replace("{phone}", cleanNum));
       } else {
-        setOtpMsg(data.detail || "Unable to send OTP. Please try again.");
+        setOtpMsg(data.detail || t("apply.serviceError"));
       }
     } catch {
-      setOtpMsg("Unable to reach verification service. Check backend connection.");
+      setOtpMsg(t("apply.serviceError"));
     } finally {
       setOtpSending(false);
     }
@@ -66,7 +66,7 @@ export default function Apply({ initial, go }: { initial: string; go: (t: any, o
   const verifyMobileOtp = async () => {
     const cleanNum = mobile.replace(/\D/g, "");
     if (otp.length !== 6) {
-      setOtpMsg("Please enter the 6-digit OTP");
+      setOtpMsg(t("apply.enter6Digit"));
       return;
     }
     setOtpVerifying(true);
@@ -88,10 +88,10 @@ export default function Apply({ initial, go }: { initial: string; go: (t: any, o
         setPhoneVerified(true);
         setOtpMsg("");
       } else {
-        setOtpMsg(data.detail || "Invalid or expired OTP");
+        setOtpMsg(data.detail || t("apply.invalidOtp"));
       }
     } catch {
-      setOtpMsg("Verification connection error. Please try again.");
+      setOtpMsg(t("apply.serviceError"));
     } finally {
       setOtpVerifying(false);
     }
@@ -174,15 +174,15 @@ export default function Apply({ initial, go }: { initial: string; go: (t: any, o
       {phoneVerified ? (
         <div className="badge ELIGIBLE" style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1rem", marginBottom: "1rem" }}>
           <span>🛡️</span>
-          <span><b>Verified Applicant Identity</b> (+91 {mobile}): Mobile Number OTP Verified. Authorized to apply and submit.</span>
+          <span>{t("apply.verifiedBadge").replace("{phone}", mobile)}</span>
         </div>
       ) : (
         <div className="card warn" style={{ background: "#FFF7ED", border: "2px solid #EA580C", marginBottom: "1.25rem", padding: "1.25rem", borderRadius: "14px" }}>
           <h4 style={{ margin: "0 0 0.5rem 0", color: "#C2410C", display: "flex", alignItems: "center", gap: "8px" }}>
-            <span>📱</span> Mobile Number OTP Verification Required (No Guest Access)
+            <span>📱</span> {t("apply.otpCardTitle")}
           </h4>
           <p className="small" style={{ margin: "0 0 1rem 0", color: "#4B5563" }}>
-            Government welfare schemes require verification of your mobile number via SMS OTP before applying. Applications cannot be submitted in guest mode.
+            {t("apply.otpCardDesc")}
           </p>
           {otpStep === 1 ? (
             <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
@@ -203,7 +203,7 @@ export default function Apply({ initial, go }: { initial: string; go: (t: any, o
                 disabled={mobile.length !== 10 || otpSending}
                 style={{ background: "#EA580C", color: "#fff", border: "none", borderRadius: "8px", padding: "10px 18px", fontWeight: "bold", cursor: "pointer" }}
               >
-                {otpSending ? "Sending OTP..." : "Send OTP"}
+                {otpSending ? t("apply.sendingOtp") : t("apply.sendOtp")}
               </button>
             </div>
           ) : (
@@ -222,14 +222,14 @@ export default function Apply({ initial, go }: { initial: string; go: (t: any, o
                 disabled={otp.length !== 6 || otpVerifying}
                 style={{ background: "#15803D", color: "#fff", border: "none", borderRadius: "8px", padding: "10px 18px", fontWeight: "bold", cursor: "pointer" }}
               >
-                {otpVerifying ? "Verifying..." : "Verify & Unlock Apply"}
+                {otpVerifying ? t("apply.verifyingOtp") : t("apply.verifyOtp")}
               </button>
               <button
                 type="button"
                 onClick={() => setOtpStep(1)}
                 style={{ background: "transparent", border: "none", color: "#4B5563", textDecoration: "underline", cursor: "pointer", fontSize: "0.85rem" }}
               >
-                Change Number
+                {t("apply.changeNumber")}
               </button>
             </div>
           )}

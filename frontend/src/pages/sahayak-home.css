@@ -50,7 +50,7 @@ font-family:Inter,"Noto Sans Tamil","Noto Sans Devanagari",system-ui,sans-serif;
 .sh-ch h3{flex:1;font-size:19px;line-height:1.35;font-weight:800;color:#1f2937}
 .sh-bd{align-self:flex-start;white-space:nowrap;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:700}
 .sh-bd.state{background:#fef3c7;color:#78350f}.sh-bd.central{background:#dbeafe;color:#1e3a8a}
-.sh-amt{font-size:40px;line-height:1.2;font-weight:800;color:var(--green)}.sh-amt span{font-size:26px;font-weight:700;color:#166534}
+.sh-amt{font-size:clamp(1.4rem,3.2vw,2.2rem);line-height:1.35;font-weight:800;color:var(--green);overflow-wrap:break-word;word-break:break-word;hyphens:auto}.sh-amt span{font-size:clamp(1.1rem,2.2vw,1.6rem);font-weight:700;color:#166534}
 .sh-card ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .sh-card li{display:flex;gap:10px;align-items:center;font-size:15px}.sh-card li svg{flex:none;color:var(--green)}
 .sh-apply{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;margin-top:6px;border:0;border-radius:999px;background:linear-gradient(180deg,#ea580c,#c2410c);color:#fff;font-weight:800;font-size:17px;cursor:pointer;box-shadow:0 6px 14px rgba(194,65,12,.3)}
