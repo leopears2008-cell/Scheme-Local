@@ -27,8 +27,8 @@ export function parseSchemeQuery(raw: string): SchemeIntent {
   }
 
   let category: string | undefined;
-  if (/\b(women|woman|female|girls?|mahil[aā]?|பெண்கள்?|மகளிர்)\b/i.test(text)) {
-    category = "women";
+  if (/\b(women|woman|female|girls?|mahil[aā]?)\b/i.test(text) || /பெண்கள்?|மகளிர்|महिला/.test(text)) {
+    category = "women_child";
   }
 
   return { query: text, state, category };

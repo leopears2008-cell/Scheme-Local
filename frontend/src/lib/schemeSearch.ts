@@ -1,32 +1,129 @@
 import type { Scheme } from "./api";
 import type { VerificationStatus } from "./contracts";
 
-const AGRI_TERMS = new Set([
-  "farmer", "farmers", "farming", "agriculture", "agricultural", "agri", "kisan", "krishi",
-  "kisan-samman", "cultivator", "cultivators", "grower", "growers", "crop", "crops",
-  "harvest", "uzhavar", "vivasaayam", "vivasayi", "விவசாயி", "விவசாயம்", "உழவர்",
-  "fasal", "kheti"
-]);
+interface IntentRule {
+  terms: Set<string>;
+  categories?: string[];
+  boostTerms: string[];
+  categoryScore?: number;
+  termScore?: number;
+}
 
-const SUBSIDY_TERMS = new Set([
-  "subsidy", "subsidies", "subsidised", "subsidized", "subvention", "assistance", "grant"
-]);
+const INTENT_RULES: IntentRule[] = [
+  {
+    terms: new Set([
+      "farmer", "farmers", "farming", "agriculture", "agricultural", "agri", "kisan", "krishi",
+      "kisan-samman", "cultivator", "cultivators", "grower", "growers", "crop", "crops",
+      "harvest", "uzhavar", "vivasaayam", "vivasayi", "விவசாயி", "விவசாயம்", "விவசாய", "உழவர்",
+      "fasal", "kheti", "किसान", "कृषि", "खेती", "फसल", "पीएम-किसान"
+    ]),
+    categories: ["agriculture"],
+    boostTerms: ["farmer", "agriculture", "kisan", "crop"],
+    categoryScore: 18,
+    termScore: 12,
+  },
+  {
+    terms: new Set([
+      "women", "woman", "female", "girl", "girls", "mahila", "magalir",
+      "பெண்கள்", "மகளிர்", "महिला", "महिलाएं", "महिलाओं", "नारी"
+    ]),
+    categories: ["women_child"],
+    boostTerms: ["women", "woman", "female", "girl", "maternity", "magalir"],
+    categoryScore: 18,
+    termScore: 12,
+  },
+  {
+    terms: new Set([
+      "senior", "seniors", "elderly", "old", "aged", "pension", "oap",
+      "முதியோர்", "ஓய்வூதியம்", "वरिष्ठ", "वृद्ध", "वृद्धावस्था", "पेंशन"
+    ]),
+    categories: ["social_welfare"],
+    boostTerms: ["pension", "senior", "old age", "elderly"],
+    categoryScore: 15,
+    termScore: 12,
+  },
+  {
+    terms: new Set([
+      "student", "students", "scholarship", "scholarships", "education", "study", "school", "college",
+      "மாணவர்", "மாணவர்கள்", "கல்வி", "உதவித்தொகை", "छात्र", "छात्रवृत्ति", "विद्यार्थी", "शिक्षा"
+    ]),
+    categories: ["education"],
+    boostTerms: ["student", "scholarship", "education", "school", "college"],
+    categoryScore: 18,
+    termScore: 12,
+  },
+  {
+    terms: new Set(["subsidy", "subsidies", "subsidised", "subsidized", "subvention", "assistance", "grant"]),
+    boostTerms: ["subsidy", "assistance", "grant"],
+    termScore: 10,
+  },
+  {
+    terms: new Set([
+      "irrigation", "drip", "sprinkler", "water", "pipeline", "borewell", "kudimaramathu", "pdmc",
+      "பாசனம்", "सिंचाई"
+    ]),
+    boostTerms: ["irrigation", "water", "drip"],
+    termScore: 15,
+  },
+  {
+    terms: new Set([
+      "fertilizer", "fertilizers", "biofertilizer", "bio-fertilizer", "rhizobium", "manure", "npv", "seed", "seeds",
+      "உரம்", "उर्वरक", "खाद", "बीज"
+    ]),
+    boostTerms: ["fertilizer", "manure", "seed"],
+    termScore: 15,
+  },
+  {
+    terms: new Set([
+      "insurance", "bima", "fasal", "calamity", "relief", "pmfby",
+      "காப்பீடு", "बीमा"
+    ]),
+    categories: ["finance_insurance"],
+    boostTerms: ["bima", "insurance", "pmfby"],
+    categoryScore: 12,
+    termScore: 18,
+  },
+  {
+    terms: new Set(["housing", "house", "home", "awas", "வீடு", "आवास", "घर", "मकान"]),
+    categories: ["housing"],
+    boostTerms: ["housing", "awas", "house"],
+    categoryScore: 18,
+    termScore: 12,
+  },
+  {
+    terms: new Set(["health", "medical", "hospital", "ஆரோக்கியம்", "மருத்துவம்", "स्वास्थ्य", "चिकित्सा"]),
+    categories: ["health"],
+    boostTerms: ["health", "medical", "hospital"],
+    categoryScore: 18,
+    termScore: 12,
+  },
+  {
+    terms: new Set(["ration", "food", "grain", "nfsa", "ரேஷன்", "உணவு", "राशन", "खाद्य"]),
+    categories: ["food"],
+    boostTerms: ["ration", "food", "grain"],
+    categoryScore: 18,
+    termScore: 12,
+  },
+  {
+    terms: new Set(["dairy", "cattle", "livestock", "animal", "husbandry", "பால்", "கால்நடை", "डेयरी", "पशुपालन"]),
+    boostTerms: ["dairy", "cattle", "livestock", "animal"],
+    termScore: 15,
+  },
+];
 
-const IRRIGATION_TERMS = new Set([
-  "irrigation", "drip", "sprinkler", "water", "pipeline", "borewell", "kudimaramathu", "pdmc"
-]);
-
-const FERTILIZER_TERMS = new Set([
-  "fertilizer", "fertilizers", "biofertilizer", "bio-fertilizer", "rhizobium", "manure", "npv", "seed", "seeds"
-]);
-
-const INSURANCE_TERMS = new Set([
-  "insurance", "bima", "fasal bima", "calamity", "relief", "pmfby"
-]);
+const CATEGORY_ALIASES: Record<string, string> = {
+  farmer: "agriculture",
+  farmers: "agriculture",
+  women: "women_child",
+  seniors: "social_welfare",
+  senior: "social_welfare",
+  students: "education",
+  student: "education",
+};
 
 const STOPWORDS = new Set([
   "scheme", "schemes", "for", "in", "of", "the", "and", "to", "all", "yojana", "thittam",
-  "a", "an", "is", "on", "with", "by", "திட்டம்", "திட்டங்கள்", "योजना"
+  "a", "an", "is", "on", "with", "by", "திட்டம்", "திட்டங்கள்", "योजना", "योजनाएं", "योजनाओं"
 ]);
 
 export function cleanText(text: string | null | undefined): string {
@@ -43,6 +140,8 @@ export function tokenize(text: string | null | undefined): string[] {
   return c ? c.split(" ") : [];
 }
 
+export type SearchableScheme = Pick<Scheme, "scheme_id" | "name"> & Partial<Scheme>;
+
 export interface SearchParams {
   q?: string;
   category?: string;
@@ -52,19 +151,18 @@ export interface SearchParams {
   offset?: number | string;
 }
 
-export function filterAndRankSchemes(allSchemes: Scheme[], params: SearchParams): { total: number; items: Scheme[] } {
+export function filterAndRankSchemes<T extends SearchableScheme>(allSchemes: T[], params: SearchParams): { total: number; items: T[] } {
   const qRaw = (params.q || "").trim();
   const qClean = cleanText(qRaw);
   const qTokens = tokenize(qRaw);
   const contentTokens = qTokens.filter((t) => !STOPWORDS.has(t));
 
-  const isAgri = qTokens.some((t) => AGRI_TERMS.has(t)) || qClean.includes("farmer") || qClean.includes("agriculture") || qClean.includes("kisan");
-  const isSub = qTokens.some((t) => SUBSIDY_TERMS.has(t)) || qClean.includes("subsidy");
-  const isIrrig = qTokens.some((t) => IRRIGATION_TERMS.has(t));
-  const isFert = qTokens.some((t) => FERTILIZER_TERMS.has(t));
-  const isIns = qTokens.some((t) => INSURANCE_TERMS.has(t));
+  const matchedIntents = INTENT_RULES.filter((rule) =>
+    qTokens.some((t) => rule.terms.has(t))
+  );
 
-  const targetCategory = (params.category || "").trim().toLowerCase();
+  const rawCategory = (params.category || "").trim().toLowerCase();
+  const targetCategory = CATEGORY_ALIASES[rawCategory] || rawCategory;
   const targetState = (params.state || "").trim().toLowerCase();
 
   let candidates = allSchemes;
@@ -94,11 +192,12 @@ export function filterAndRankSchemes(allSchemes: Scheme[], params: SearchParams)
     };
   }
 
-  const scored: Array<{ scheme: Scheme; score: number }> = [];
+  const scored: Array<{ scheme: T; score: number }> = [];
 
   for (const s of candidates) {
     let score = 0;
-    const name = s.name || "";
+    const localNames = s.name_local ? Object.values(s.name_local).join(" ") : "";
+    const name = `${s.name || ""} ${localNames}`.trim();
     const nameClean = cleanText(name);
     const nameTokens = new Set(tokenize(name));
 
@@ -131,33 +230,23 @@ export function filterAndRankSchemes(allSchemes: Scheme[], params: SearchParams)
       }
     }
 
-    // Intent boosts
-    if (isAgri) {
-      if (cat === "agriculture") score += 18;
-      if (dept.includes("agriculture") || dept.includes("farmer")) score += 12;
-      if (nameTokens.has("kisan") || nameClean.includes("kisan")) score += 15;
-      if (nameTokens.has("farmer") || nameClean.includes("farmer")) score += 15;
-      if (benefit.includes("farmer") || benefit.includes("agriculture") || benefit.includes("crop")) score += 8;
-    }
-
-    if (isSub) {
-      if (nameClean.includes("subsidy") || haystack.includes("subsidy") || benefit.includes("subsidy")) score += 10;
-    }
-
-    if (isIrrig) {
-      if (nameClean.includes("irrigation") || haystack.includes("irrigation") || haystack.includes("water") || haystack.includes("drip")) score += 15;
-    }
-
-    if (isFert) {
-      if (nameClean.includes("fertilizer") || haystack.includes("fertilizer") || haystack.includes("manure")) score += 15;
-    }
-
-    if (isIns) {
-      if (nameClean.includes("bima") || nameClean.includes("insurance") || haystack.includes("pmfby")) score += 20;
+    // Multilingual intent boosts
+    for (const intent of matchedIntents) {
+      if (intent.categories?.includes(cat)) {
+        score += intent.categoryScore ?? 15;
+      }
+      if (intent.boostTerms.some((term) => nameClean.includes(term) || haystack.includes(term))) {
+        score += intent.termScore ?? 12;
+      }
     }
 
     // Special exact IDs
-    if ((qClean.includes("pm kisan") || qClean.includes("pmkisan")) && s.scheme_id === "pm_kisan") {
+    const isPmKisanQuery =
+      qClean.includes("pm kisan") ||
+      qClean.includes("pmkisan") ||
+      qClean.includes("पीएम किसान") ||
+      qClean.includes("பி எம் கிசான்");
+    if (isPmKisanQuery && (s.scheme_id === "pm_kisan" || s.scheme_id === "pm-kisan")) {
       score += 80;
     }
 

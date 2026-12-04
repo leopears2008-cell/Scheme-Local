@@ -6,10 +6,10 @@ import {
 } from "lucide-react";
 import "./sahayak-home.css";
 import { useApp } from "../lib/state";
+import { api } from "../lib/api";
 import { SPEECH_TAG, SupportedLanguage } from "../lib/i18n";
-import { getFeaturedSchemes, getAllLocalizedSchemes, LocalizedSchemeView } from "../lib/schemesData";
-
-const API_BASE = (import.meta.env.VITE_API_URL as string) || "http://localhost:8000";
+import { getFeaturedSchemes, getAllLocalizedSchemes } from "../lib/schemesData";
+import { filterAndRankSchemes } from "../lib/schemeSearch";
 
 type Props = {
   onApply: (schemeId?: string) => void;
@@ -86,6 +86,11 @@ export default function SahayakHome({ onApply, onFind, onCheck, onSupport }: Pro
     end.current?.scrollIntoView({ block: "end" });
   }, [msgs, chat]);
 
+  useEffect(() => {
+    setCustomSchemes(null);
+    setSearchHeader("");
+  }, [lang]);
+
   const replaceSearchingMsg = (nextMsg: ChatMessage) => {
     setMsgs((m) => [...m.filter((msg) => !msg.searching), nextMsg]);
   };
@@ -114,17 +119,33 @@ export default function SahayakHome({ onApply, onFind, onCheck, onSupport }: Pro
     ]);
 
     try {
-      const res = await fetch(`${API_BASE}/api/schemes?q=${encodeURIComponent(query)}&lang=${lang}&limit=8`);
-      let schemes: SchemeItem[] = res.ok ? (await res.json()).items || [] : [];
+      const ql = query.toLowerCase();
+      const localizedAll = getAllLocalizedSchemes(lang, t);
+      const localMatches = localizedAll.filter((sc) =>
+        sc.name.toLowerCase().includes(ql) ||
+        sc.benefit.toLowerCase().includes(ql) ||
+        sc.shortDescription.toLowerCase().includes(ql) ||
+        (sc.eligibility_rules || []).some((r) => r.toLowerCase().includes(ql))
+      );
 
-      if (!schemes.length) {
-        const ql = query.toLowerCase();
-        schemes = getAllLocalizedSchemes(lang, t).filter((sc) =>
-          sc.name.toLowerCase().includes(ql) ||
-          sc.benefit.toLowerCase().includes(ql) ||
-          sc.shortDescription.toLowerCase().includes(ql) ||
-          (sc.eligibility_rules || []).some((r) => r.toLowerCase().includes(ql))
-        );
+      // Query api.schemes (uses backend when available, otherwise bundled /schemes.json + filterAndRankSchemes)
+      const apiRes = await api.schemes({ q: query, lang, limit: "8" }).catch(() => ({ total: 0, items: [] }));
+      const seen = new Set<string>();
+      const schemes: SchemeItem[] = [];
+
+      // Prioritize localized curated matches first, then ranked registry matches
+      for (const sc of [...localMatches, ...(apiRes.items || [])]) {
+        if (!seen.has(sc.scheme_id)) {
+          seen.add(sc.scheme_id);
+          schemes.push(sc);
+        }
+        if (schemes.length >= 8) break;
+      }
+
+      // If still empty, run filterAndRankSchemes directly over localized registry
+      if (schemes.length === 0) {
+        const rankedLocal = filterAndRankSchemes(localizedAll, { q: query, lang, limit: 8 });
+        schemes.push(...rankedLocal.items);
       }
 
       if (schemes.length === 0) {
