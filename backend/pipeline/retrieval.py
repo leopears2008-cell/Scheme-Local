@@ -58,7 +58,7 @@ class TfidfIndex:
         self._state = None   # (key, vectorizer, matrix, docs, metas) or None
 
     def _ensure(self):
-        live = {sid: s for sid, s in SCHEMES.items() if s.get("verification") != "expired"}
+        live = {sid: s for sid, s in list(SCHEMES.items()) if s.get("verification") != "expired"}
         items = sorted(live.items())
         texts = [_doc_text(s) for _, s in items]
         key = hashlib.sha256("\x1f".join(f"{sid}\x1e{t}" for (sid, _), t in zip(items, texts)).encode("utf-8")).hexdigest()

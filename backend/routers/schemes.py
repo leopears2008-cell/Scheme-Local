@@ -258,7 +258,7 @@ def list_schemes(
     is_ins = any(t in INSURANCE_TERMS for t in tokens)
 
     scored_items = []
-    for s in store.SCHEMES.values():
+    for s in list(store.SCHEMES.values()):
         # 1. Filters
         if category and s.get("category") != category:
             continue
