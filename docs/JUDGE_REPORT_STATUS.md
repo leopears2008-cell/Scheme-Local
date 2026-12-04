@@ -1,4 +1,6 @@
-# Status against the judge improvement report
+# Status against the judge improvement report (historical milestone)
+
+> **Historical Note:** Counts below reflect the earlier milestone snapshot. See `docs/SCHEME_QUALITY_REPORT.md` for live counts (**2,467** backend records) and `docs/HACKATHON_DEMO.md` for current demo readiness.
 
 Each row says what changed, the test that proves it, and what is still open. Nothing here is a live-service result unless marked.
 

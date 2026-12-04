@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { api, normalizeVerification, Scheme } from "../lib/api";
+import { api, Scheme } from "../lib/api";
+import { assessSchemeTrust } from "../lib/contracts";
+import { DEMO_ENABLED } from "../lib/demo";
+import { DEMO_CURATED_COUNT, getAllLocalizedSchemes } from "../lib/schemesData";
+import { filterAndRankSchemes } from "../lib/schemeSearch";
 import { useApp } from "../lib/state";
 import { LoadingCards, EmptyState, ErrorBanner } from "../components/StatusStates";
 import { speak, stopSpeaking } from "../lib/voice";
@@ -45,13 +49,21 @@ export function SchemeDetail({
   onSpeak?: (s: Scheme) => void;
   onStopSpeak?: () => void;
 }) {
-  const { t, lang } = useApp();
+  const { t } = useApp();
   const isSpeaking = speakingId === s.scheme_id;
+  const trust = assessSchemeTrust({
+    verification: s.verification,
+    verification_status: s.verification_status,
+    source_url: s.source_url,
+    last_verified: s.last_verified,
+    has_eligibility: Boolean(s.eligibility_rules?.length),
+    has_benefit: Boolean(s.benefit),
+  });
 
   return (
     <div className="detail">
       {s.department && <p className="muted small">{s.department}</p>}
-      {s.source_warning && <p className="warn small" role="alert">{s.source_warning}</p>}
+      {trust.warningReason && <p className="warn small" role="alert">⚠️ {t("trustLabel.nonGovWarning")}</p>}
       <h4>{t("eligibility")}</h4>
       <ul>{(s.eligibility_rules || []).map((r, i) => <li key={i}>{r}</li>)}</ul>
       <h4>{t("benefits")}</h4><p>{s.benefit}</p>
@@ -61,12 +73,18 @@ export function SchemeDetail({
           <ul>{s.documents_required.map((d) => <li key={d}>{d}</li>)}</ul></>
       )}
       <div className="row small" style={{ flexWrap: "wrap", gap: "8px", margin: "12px 0" }}>
-        <span className={`badge ${normalizeVerification(s.verification_status ?? s.verification)}`}>
-          {t(normalizeVerification(s.verification_status ?? s.verification))}
+        <span className={`badge ${trust.status}`}>
+          {t(trust.labelKey)}
         </span>
-        {s.source_url && <a href={s.source_url} target="_blank" rel="noreferrer">{t("official")} ↗</a>}
+        {s.source_url && (
+          <a href={s.source_url} target="_blank" rel="noreferrer">
+            {trust.domain ? `${trust.domain} ↗` : `${t("official")} ↗`}
+          </a>
+        )}
+        {trust.lastChecked !== "—" && <span>{t("trustLabel.lastChecked")}: {trust.lastChecked}</span>}
         {s.helpline && <span>☎ {s.helpline}</span>}
       </div>
+      <p className="muted small" style={{ marginTop: 4 }}>{t("trustLabel.notApproval")}</p>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "12px" }}>
         <button onClick={() => go("apply", s.scheme_id)}>{t("apply")} →</button>
@@ -120,6 +138,9 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
   const [q, setQ] = useState(() => initialQuery ?? getInitialParam("q"));
   const [category, setCategory] = useState(() => initialCategory ?? getInitialParam("category"));
   const [state, setState] = useState(() => getInitialParam("state"));
+  const [catalogMode, setCatalogMode] = useState<"curated" | "full">(() =>
+    DEMO_ENABLED && !(initialQuery ?? getInitialParam("q")) ? "curated" : "curated"
+  );
   const [meta, setMeta] = useState<Awaited<ReturnType<typeof api.meta>> | null>(null);
   const [items, setItems] = useState<Scheme[]>([]);
   const [total, setTotal] = useState(0);
@@ -187,22 +208,47 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
     const delay = q.trim() ? 250 : 0;
     const id = setTimeout(async () => {
       try {
+        if (catalogMode === "curated") {
+          const curated: Scheme[] = getAllLocalizedSchemes(lang, t).map((sc) => ({
+            scheme_id: sc.scheme_id,
+            name: sc.name,
+            category: sc.category,
+            level: sc.level,
+            state: sc.state || "",
+            benefit: sc.benefit,
+            eligibility_rules: sc.eligibility,
+            documents_required: sc.documents,
+            how_to_apply: sc.applySteps.join(" → "),
+            source_url: sc.source_url || "",
+            verification: sc.verification_status,
+            verification_status: sc.verification_status,
+            last_verified: sc.last_checked,
+          }));
+          const ranked = filterAndRankSchemes(curated, { q: q.trim(), category, state, lang, limit: 60 });
+          if (curReqId === reqIdRef.current) {
+            setItems(ranked.items);
+            setTotal(ranked.total);
+            setLoading(false);
+          }
+          return;
+        }
+
         const r = await api.schemes({ q: q.trim(), category, state, lang, limit: "60" });
         if (curReqId === reqIdRef.current) {
           setItems(r.items || []);
           setTotal(r.total ?? (r.items ? r.items.length : 0));
           setLoading(false);
         }
-      } catch (e: any) {
+      } catch (e: unknown) {
         if (curReqId === reqIdRef.current) {
-          setError(e?.message || String(e));
+          setError(e instanceof Error ? e.message : String(e));
           setLoading(false);
         }
       }
     }, delay);
 
     return () => clearTimeout(id);
-  }, [q, category, state, lang, retryCount]);
+  }, [q, category, state, lang, retryCount, catalogMode, t]);
 
   const toggle = async (id: string) => {
     const r = await api.toggleBookmark(id);
@@ -263,8 +309,40 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
         </select>
       </div>
 
+      <div
+        role="status"
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: "8px",
+          padding: "8px 12px",
+          marginBottom: "10px",
+          borderRadius: "10px",
+          background: catalogMode === "curated" ? "#eff6ff" : "#fffbeb",
+          border: `1px solid ${catalogMode === "curated" ? "#bfdbfe" : "#fde68a"}`,
+          color: catalogMode === "curated" ? "#1e3a8a" : "#92400e",
+          fontSize: "0.85rem",
+          fontWeight: 600,
+        }}
+      >
+        <span>
+          {catalogMode === "curated"
+            ? `🛡️ ${t("demo.curatedBanner").replace("{count}", String(DEMO_CURATED_COUNT))}`
+            : `⚠️ ${t("demo.fullBanner").replace("{count}", String(meta?.total ?? total))}`}
+        </span>
+        <button
+          type="button"
+          className="link"
+          onClick={() => setCatalogMode((m) => (m === "curated" ? "full" : "curated"))}
+        >
+          {catalogMode === "curated" ? t("demo.switchToFull") : t("demo.switchToCurated")} →
+        </button>
+      </div>
+
       <p className="muted small" aria-live="polite">
-        {!loading && `${total} ${t("results")}${meta ? ` · ${meta.verification?.verified ?? 0} ✓ ${t("verified")}` : ""}`}
+        {!loading && `${total} ${t("results")}`}
       </p>
 
       {loading && <LoadingCards count={4} />}
@@ -288,7 +366,16 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
         />
       )}
 
-      {!loading && items.map((s) => (
+      {!loading && items.map((s) => {
+        const cardTrust = assessSchemeTrust({
+          verification: s.verification,
+          verification_status: s.verification_status,
+          source_url: s.source_url,
+          last_verified: s.last_verified,
+          has_eligibility: Boolean(s.eligibility_rules?.length),
+          has_benefit: Boolean(s.benefit),
+        });
+        return (
         <div className="card" key={s.scheme_id}>
           <div className="row">
             <b
@@ -302,6 +389,7 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
               {s.name}
             </b>
             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <span className={`badge ${cardTrust.status}`}>{t(cardTrust.labelKey)}</span>
               <button
                 type="button"
                 className={`voice-btn ${speakingId === s.scheme_id ? "active" : ""}`}
@@ -323,7 +411,14 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
               </button>
             </div>
           </div>
-          <p className="muted small">{label("category", s.category)}{s.state ? ` · ${s.state}` : " · India"}</p>
+          <p className="muted small">
+            {label("category", s.category)}{s.state ? ` · ${s.state}` : " · India"}
+            {cardTrust.domain ? ` · ${cardTrust.domain}` : ""}
+            {cardTrust.lastChecked !== "—" ? ` · ${t("trustLabel.lastChecked")}: ${cardTrust.lastChecked}` : ""}
+          </p>
+          {cardTrust.warningReason && (
+            <p className="warn small">⚠️ {t("trustLabel.nonGovWarning")}</p>
+          )}
           {s.benefit
             ? <p>{s.benefit.slice(0, 160)}{s.benefit.length > 160 ? "…" : ""}</p>
             : <p className="warn small">{t("status.pendingVerification")}</p>}
@@ -337,7 +432,8 @@ export default function Find({ go, initialQuery, initialCategory }: FindProps) {
             />
           )}
         </div>
-      ))}
+        );
+      })}
     </section>
   );
 }

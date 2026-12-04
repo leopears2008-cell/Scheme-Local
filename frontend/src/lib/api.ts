@@ -1,6 +1,8 @@
 import { accessToken } from "./supabase";
 import type { VerificationStatus } from "./contracts";
 import { filterAndRankSchemes, computeSchemeMeta } from "./schemeSearch";
+import { runOfflineEligibility } from "./offlineEligibility";
+import { getAllLocalizedSchemes } from "./schemesData";
 
 const RAW_BASE = ((import.meta.env.VITE_API_URL as string) || "").trim();
 const isHttpsPage = typeof window !== "undefined" && window.location.protocol === "https:";
@@ -170,7 +172,13 @@ export const api = {
 
   bookmarks: () => authed<string[]>("/api/bookmarks").catch(() => []),
   toggleBookmark: (id: string) => post<{ bookmarked: boolean }>(`/api/bookmarks/${id}`, {}, true).catch(() => ({ bookmarked: false })),
-  eligibility: (profile: Record<string, unknown>, lang: string) => post<{ counts: Record<Verdict, number>; results: Match[] }>("/api/eligibility", { profile, lang }),
+  eligibility: async (profile: Record<string, unknown>, lang: string) => {
+    try {
+      return await post<{ counts: Record<Verdict, number>; results: Match[] }>("/api/eligibility", { profile, lang });
+    } catch {
+      return runOfflineEligibility(getAllLocalizedSchemes(lang, (k) => k), profile);
+    }
+  },
   scanDoc: (image_base64: string, mime: string, consent: boolean) => post<{ doc_type: string; confidence: number; fields: Record<string, string>; quality_notes: string; aadhaar_checksum_ok?: boolean }>("/api/ocr/document", { image_base64, mime, consent }, true),
   scanForm: (image_base64: string, mime: string, consent: boolean) => post<{ language: string; fields: { label: string; labelEnglish: string; value: string; profileKey: string | null; x: number; y: number; width: number; height: number }[] }>("/api/ocr/form", { image_base64, mime, consent }, true),
   apps: () => authed<Application[]>("/api/applications").catch(() => []),

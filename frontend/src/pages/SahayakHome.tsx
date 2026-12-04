@@ -8,7 +8,8 @@ import "./sahayak-home.css";
 import { useApp } from "../lib/state";
 import { api } from "../lib/api";
 import { SPEECH_TAG, SupportedLanguage } from "../lib/i18n";
-import { getFeaturedSchemes, getAllLocalizedSchemes } from "../lib/schemesData";
+import { assessSchemeTrust } from "../lib/contracts";
+import { DEMO_CURATED_COUNT, getFeaturedSchemes, getAllLocalizedSchemes } from "../lib/schemesData";
 import { filterAndRankSchemes } from "../lib/schemeSearch";
 
 type Props = {
@@ -29,6 +30,10 @@ interface SchemeItem {
   eligibility_rules?: string[];
   documents_required?: string[];
   source_url?: string;
+  verification_status?: string;
+  verification?: string;
+  last_checked?: string;
+  last_verified?: string;
 }
 
 interface SpeechRecognitionEventLike {
@@ -293,11 +298,64 @@ export default function SahayakHome({ onApply, onFind, onCheck, onSupport }: Pro
                   </button>
                 </form>
               </div>
+              {/* Three clear primary actions: Find, Check, Prepare */}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "14px" }}>
+                <button
+                  type="button"
+                  onClick={() => onFind()}
+                  style={{ padding: "8px 16px", borderRadius: "999px", border: "1px solid rgba(255,255,255,0.4)", background: "#ffffff", color: "#0f172a", fontWeight: 700, cursor: "pointer" }}
+                >
+                  🔎 {t("action.find")}
+                </button>
+                <button
+                  type="button"
+                  onClick={onCheck}
+                  style={{ padding: "8px 16px", borderRadius: "999px", border: "1px solid rgba(255,255,255,0.4)", background: "#15803d", color: "#ffffff", fontWeight: 700, cursor: "pointer" }}
+                >
+                  ✅ {t("action.check")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onApply()}
+                  style={{ padding: "8px 16px", borderRadius: "999px", border: "1px solid rgba(255,255,255,0.4)", background: "#ea580c", color: "#ffffff", fontWeight: 700, cursor: "pointer" }}
+                >
+                  📝 {t("action.prepare")}
+                </button>
+              </div>
             </div>
           </div>
         </section>
 
         <div className="sh-w">
+          {/* Curated Demo Banner */}
+          <div
+            role="status"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "8px",
+              padding: "10px 14px",
+              marginBottom: "14px",
+              borderRadius: "12px",
+              background: "#eff6ff",
+              border: "1px solid #bfdbfe",
+              color: "#1e3a8a",
+              fontSize: "13px",
+              fontWeight: 600,
+            }}
+          >
+            <span>🛡️ {t("demo.curatedBanner").replace("{count}", String(DEMO_CURATED_COUNT))}</span>
+            <button
+              type="button"
+              onClick={() => onFind()}
+              style={{ background: "none", border: "none", color: "#1d4ed8", textDecoration: "underline", fontWeight: 700, cursor: "pointer" }}
+            >
+              {t("demo.switchToFull")} →
+            </button>
+          </div>
+
           {/* Category Quick Filter Tiles */}
           <div className="sh-tiles">
             {TILES.map(({ img, Icon, catKey, queryKey }) => (
@@ -356,7 +414,24 @@ export default function SahayakHome({ onApply, onFind, onCheck, onSupport }: Pro
 
           {/* Scheme Cards Grid */}
           <div className="sh-cards">
-            {liveSchemes.map((s) => (
+            {liveSchemes.map((s) => {
+              const trust = assessSchemeTrust({
+                verification: s.verification,
+                verification_status: s.verification_status,
+                source_url: s.source_url,
+                last_checked: s.last_checked,
+                last_verified: s.last_verified,
+                has_eligibility: Boolean(s.eligibility_rules?.length),
+                has_benefit: Boolean(s.benefit),
+              });
+              const trustColor =
+                trust.labelKey === "trustLabel.verified"
+                  ? { bg: "#dcfce7", fg: "#166534", border: "#86efac" }
+                  : trust.labelKey === "trustLabel.needsReview"
+                    ? { bg: "#fef3c7", fg: "#92400e", border: "#fcd34d" }
+                    : { bg: "#fee2e2", fg: "#991b1b", border: "#fca5a5" };
+
+              return (
               <article className="sh-card" key={s.scheme_id || s.name}>
                 <div className="sh-ch">
                   <img
@@ -365,9 +440,24 @@ export default function SahayakHome({ onApply, onFind, onCheck, onSupport }: Pro
                   />
                   <h3 lang={lang}>{s.name}</h3>
                 </div>
-                <span className={`sh-bd ${s.level || "central"}`}>
-                  {s.level === "state" ? t("badges.state") : t("badges.central")}
-                </span>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
+                  <span className={`sh-bd ${s.level || "central"}`}>
+                    {s.level === "state" ? t("badges.state") : t("badges.central")}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      padding: "3px 8px",
+                      borderRadius: "999px",
+                      background: trustColor.bg,
+                      color: trustColor.fg,
+                      border: `1px solid ${trustColor.border}`,
+                    }}
+                  >
+                    {t(trust.labelKey)}
+                  </span>
+                </div>
                 <p className="sh-amt" lang={lang}>
                   {s.benefit}
                 </p>
@@ -379,6 +469,24 @@ export default function SahayakHome({ onApply, onFind, onCheck, onSupport }: Pro
                     </li>
                   ))}
                 </ul>
+                <div style={{ fontSize: "12px", color: "#475569", marginBottom: "10px", display: "grid", gap: "4px" }}>
+                  <div>
+                    {s.source_url ? (
+                      <a href={s.source_url} target="_blank" rel="noreferrer" style={{ color: "#1d4ed8", fontWeight: 600 }}>
+                        🌐 {trust.domain || s.source_url} ↗
+                      </a>
+                    ) : (
+                      <span>⚠️ {t("trustLabel.nonGovWarning")}</span>
+                    )}
+                    {trust.lastChecked !== "—" && (
+                      <span> · {t("trustLabel.lastChecked")}: {trust.lastChecked}</span>
+                    )}
+                  </div>
+                  {trust.warningReason === "non_gov_source" && (
+                    <div style={{ color: "#92400e", fontWeight: 600 }}>⚠️ {t("trustLabel.nonGovWarning")}</div>
+                  )}
+                  <div style={{ fontSize: "11px", color: "#64748b" }}>{t("trustLabel.notApproval")}</div>
+                </div>
                 <button
                   className="sh-apply"
                   onClick={() => onApply(s.scheme_id)}
@@ -388,7 +496,8 @@ export default function SahayakHome({ onApply, onFind, onCheck, onSupport }: Pro
                   <ArrowRight size={20} aria-hidden />
                 </button>
               </article>
-            ))}
+              );
+            })}
           </div>
 
           <div className="sh-trust">

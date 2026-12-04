@@ -4,7 +4,7 @@
 
 > **formerly MySchemeGuide**
 
-### Find government schemes. Check eligibility. Prepare your application — in one place.
+### SchemeLocal turns confusing welfare discovery into a trustworthy, explainable application-readiness journey — while keeping the final decision and submission with official government portals.
 
 [![Status](https://img.shields.io/badge/status-hackathon%20prototype-orange?style=for-the-badge)](#-important-notice)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](#-quick-start)
@@ -13,7 +13,8 @@
 [![Supabase](https://img.shields.io/badge/Auth%20%26%20DB-Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](#-supabase-setup)
 [![Gemini](https://img.shields.io/badge/AI-Google%20Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)](#-privacy--consent)
 
-[![Verified schemes](https://img.shields.io/badge/verified%20schemes-0-red)](#-data-quality--evidence)
+[![Verified demo schemes](https://img.shields.io/badge/demo%20verified%20schemes-12-green)](#-data-quality--evidence)
+[![Full registry](https://img.shields.io/badge/full%20registry-2467%20records-blue)](#-data-quality--evidence)
 
 </div>
 
@@ -300,13 +301,11 @@ flowchart LR
     V -- No --> UN[⚠️ Unverified or needs review]
 ```
 
-- **Verified count is currently `0`.** Records should receive a verified label only after evidence-supported manual review.
-- Tamil Nadu register entries are names or incomplete records where detail files are pending.
-- Non-government source domains show a warning in the app.
-- Eligibility shows matched, failed and unknown criteria; it is not a prediction or official approval.
-- Ambiguous profile values remain unknown rather than passing or failing automatically.
-- AI answers are checked for known-scheme scope and grounding against retrieved records.
-- Regenerate the quality report with `python backend/tools/quality_report.py`.
+- **Curated Demo Collection (12 schemes):** 12 demo-ready verified records across Tamil Nadu, farmers, women, students, health, housing, and small business — each with an official `.gov.in` / `.nic.in` source link and last-checked date.
+- **Full Registry (`backend/schemes/`):** **2,467** total records (`2,122` unverified, `329` imported, `16` hand-verified mapped to `needs_review`; `196` non-government source URLs flagged with warnings). The bundled frontend fallback (`frontend/public/schemes.json`) contains **2,395** records.
+- **Three-Label Trust Model:** Every scheme displays **Verified official source**, **Needs review**, or **Information incomplete** — never implying all bulk records are government-validated.
+- **Indicative Eligibility:** Eligibility shows passed criteria, failed criteria, missing details, and next best action (*Likely eligible*, *May be eligible*, *Need more information*, *Not eligible based on entered details*) — never an official approval.
+- Regenerate the quality report with `python backend/tools/quality_report.py` (outputs [`docs/SCHEME_QUALITY_REPORT.md`](docs/SCHEME_QUALITY_REPORT.md)). See [`docs/DATA_TRUST_POLICY.md`](docs/DATA_TRUST_POLICY.md) and [`docs/HACKATHON_DEMO.md`](docs/HACKATHON_DEMO.md) for full details.
 
 ---
 

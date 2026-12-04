@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, Match } from "../lib/api";
+import { assessSchemeTrust } from "../lib/contracts";
 import { useApp } from "../lib/state";
 import { VerdictBadge } from "./Talk";
 import { DEMO_ENABLED, DEMO_NOTE, DEMO_PROFILE } from "../lib/demo";
@@ -103,35 +104,98 @@ export default function Check({ go }: { go: (t: any, id?: string) => void }) {
           {shown.length === 0 && (
             <p className="muted small">{t("check.noMatching")}</p>
           )}
-          {shown.map((r) => (
-            <div className="card" key={r.scheme_id}>
-              <div className="row">
-                <b>{r.name}</b>
-                <VerdictBadge v={r.verdict} />
+          {shown.map((r) => {
+            const passed = r.criteria.filter((c) => c.status === "pass");
+            const failed = r.criteria.filter((c) => c.status === "fail");
+            const missing = r.criteria.filter((c) => c.status === "unknown");
+            const trust = assessSchemeTrust({
+              verification: r.verification,
+              source_url: r.source_url,
+              has_eligibility: Boolean(r.eligibility_text?.length || r.criteria.length),
+              has_benefit: Boolean(r.benefit),
+            });
+            const nextActionText =
+              r.verdict === "ELIGIBLE" || r.verdict === "POSSIBLE_MATCH"
+                ? t("check.nextActionApply")
+                : r.verdict === "NEEDS_VERIFICATION"
+                  ? t("check.nextActionMoreInfo")
+                  : t("check.nextActionFind");
+
+            return (
+              <div className="card" key={r.scheme_id}>
+                <div className="row">
+                  <b>{r.name}</b>
+                  <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
+                    <span className={`badge ${trust.status}`}>{t(trust.labelKey)}</span>
+                    <VerdictBadge v={r.verdict} />
+                  </div>
+                </div>
+                <p className="muted small">
+                  {label("category", r.category)}{r.state ? ` · ${r.state}` : ""} · {r.criteria_met} of {r.criteria_total} {t("check.checksMet")}
+                  {trust.domain ? ` · ${trust.domain}` : ""}
+                </p>
+
+                <div style={{ display: "grid", gap: "6px", margin: "8px 0", fontSize: "0.88rem" }}>
+                  {passed.length > 0 && (
+                    <div>
+                      <strong style={{ color: "#15803d" }}>✓ {t("check.passedCriteria")}:</strong>{" "}
+                      {passed.map((c) => `${c.label}${c.detail ? ` (${c.detail})` : ""}`).join("; ")}
+                    </div>
+                  )}
+                  {failed.length > 0 && (
+                    <div>
+                      <strong style={{ color: "#b91c1c" }}>✗ {t("check.failedCriteria")}:</strong>{" "}
+                      {failed.map((c) => `${c.label}${c.detail ? ` (${c.detail})` : ""}`).join("; ")}
+                    </div>
+                  )}
+                  {missing.length > 0 && (
+                    <div>
+                      <strong style={{ color: "#b45309" }}>? {t("check.missingDetails")}:</strong>{" "}
+                      {missing.map((c) => `${c.label}${c.detail ? ` (${c.detail})` : ""}`).join("; ")}
+                    </div>
+                  )}
+                  <div style={{ padding: "6px 10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+                    <strong>→ {t("check.nextAction")}:</strong> {nextActionText}
+                  </div>
+                </div>
+
+                <details style={{ margin: "8px 0" }}>
+                  <summary style={{ cursor: "pointer", fontWeight: 600, fontSize: "0.85rem", color: "#1d4ed8" }}>
+                    {t("check.whyResult")}
+                  </summary>
+                  <div style={{ marginTop: "8px" }}>
+                    <ul className="criteria" aria-label={`Criteria for ${r.name}`}>
+                      {r.criteria.map((c, i) => (
+                        <li key={i} className={c.status}>
+                          <span aria-hidden="true">{mark[c.status]}</span>
+                          {" "}{c.label}{c.detail ? ` — ${c.detail}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                    {r.eligibility_text.length > 0 && (
+                      <p className="small muted">{r.eligibility_text.join(" ")}</p>
+                    )}
+                    <p className="small muted">{t("trustLabel.notApproval")}</p>
+                  </div>
+                </details>
+
+                {r.verdict === "POSSIBLE_MATCH" && (
+                  <p className="small warn">{t("POSSIBLE_HINT")}</p>
+                )}
+                {trust.warningReason && (
+                  <p className="small warn">⚠️ {t("trustLabel.nonGovWarning")}</p>
+                )}
+                <div className="row small">
+                  {r.source_url && (
+                    <a href={r.source_url} target="_blank" rel="noreferrer" aria-label={`Official source for ${r.name}`}>
+                      {trust.domain ? `${trust.domain} ↗` : `${t("official")} ↗`}
+                    </a>
+                  )}
+                  <button className="link" onClick={() => go("apply", r.scheme_id)}>{t("apply")} →</button>
+                </div>
               </div>
-              <p className="muted small">
-                {label("category", r.category)}{r.state ? ` · ${r.state}` : ""} · {r.criteria_met} of {r.criteria_total} {t("check.checksMet")}
-              </p>
-              <ul className="criteria" aria-label={`Criteria for ${r.name}`}>
-                {r.criteria.map((c, i) => (
-                  <li key={i} className={c.status}>
-                    <span aria-hidden="true">{mark[c.status]}</span>
-                    {" "}{c.label}{c.detail ? ` — ${c.detail}` : ""}
-                  </li>
-                ))}
-              </ul>
-              {r.verdict === "POSSIBLE_MATCH" && (
-                <><p className="small warn">{t("POSSIBLE_HINT")}</p><p className="small">{r.eligibility_text.join(" ")}</p></>
-              )}
-              {r.source_url && !r.source_official && (
-                <p className="small warn">{t("check.notGovt")}</p>
-              )}
-              <div className="row small">
-                {r.source_url && <a href={r.source_url} target="_blank" rel="noreferrer" aria-label={`Official source for ${r.name}`}>{t("official")} ↗</a>}
-                <button className="link" onClick={() => go("apply", r.scheme_id)}>{t("apply")} →</button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
           {!more && res.results.some((r) => r.verdict === "NEEDS_VERIFICATION") && (
             <button className="link" onClick={() => setMore(true)}>{t("check.showAll")}</button>
           )}

@@ -1,4 +1,6 @@
-# Repair report (hackathon repair prompt)
+# Repair report (historical 417-scheme milestone)
+
+> **Historical Note:** This report records the earlier 417-scheme repair milestone. The current backend registry contains **2,467** records (`docs/SCHEME_QUALITY_REPORT.md`), and the current trust policy and demo guide are in `docs/DATA_TRUST_POLICY.md` and `docs/HACKATHON_DEMO.md`.
 
 Scope: the repairs in the repair prompt that were implemented in the existing project. Every claim below is tied to a test or
 a command that was actually run. Items marked **NOT VERIFIED** were not tested in this environment.
