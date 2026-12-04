@@ -16,7 +16,6 @@ type Props = {
   onFind: (query?: string) => void;
   onCheck: () => void;
   onSupport: () => void;
-  onBack?: () => void;
 };
 
 interface SchemeItem {
@@ -31,6 +30,27 @@ interface SchemeItem {
   documents_required?: string[];
   source_url?: string;
 }
+
+interface SpeechRecognitionEventLike {
+  results: { 0: { 0: { transcript: string } } };
+}
+
+interface SpeechRecognitionInstance {
+  lang: string;
+  interimResults: boolean;
+  onstart: (() => void) | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+  onresult: ((e: SpeechRecognitionEventLike) => void) | null;
+  start: () => void;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
+
+type SpeechWindow = Window & {
+  SpeechRecognition?: SpeechRecognitionCtor;
+  webkitSpeechRecognition?: SpeechRecognitionCtor;
+};
 
 interface ChatMessage {
   u: boolean;
@@ -66,13 +86,27 @@ export default function SahayakHome({ onApply, onFind, onCheck, onSupport }: Pro
     end.current?.scrollIntoView({ block: "end" });
   }, [msgs, chat]);
 
+  const replaceSearchingMsg = (nextMsg: ChatMessage) => {
+    setMsgs((m) => [...m.filter((msg) => !msg.searching), nextMsg]);
+  };
+
+  const announceMatchCount = (count: number) => {
+    if (!("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const voiceText = t("chat.voiceReply").replace("{count}", String(count));
+      const utter = new SpeechSynthesisUtterance(voiceText);
+      utter.lang = SPEECH_TAG[lang] || "en-IN";
+      window.speechSynthesis.speak(utter);
+    } catch { /* TTS not critical */ }
+  };
+
   // Direct Scheme Search and Eligibility Logic
   const ask = async (rawQuery: string) => {
     const query = rawQuery.trim();
     if (!query) return;
 
     setChat(true);
-    // Add user message & pending bot message
     setMsgs((m) => [
       ...m,
       { u: true, s: query },
@@ -80,80 +114,45 @@ export default function SahayakHome({ onApply, onFind, onCheck, onSupport }: Pro
     ]);
 
     try {
-      // Direct call to scheme database
       const res = await fetch(`${API_BASE}/api/schemes?q=${encodeURIComponent(query)}&lang=${lang}&limit=8`);
-      let schemes: SchemeItem[] = [];
-      if (res.ok) {
-        const data = await res.json();
-        schemes = data.items || [];
-      }
+      let schemes: SchemeItem[] = res.ok ? (await res.json()).items || [] : [];
 
-      // If backend search yielded 0 items, fallback to localized known schemes registry
       if (!schemes.length) {
         const ql = query.toLowerCase();
-        const allKnown = getAllLocalizedSchemes(lang, t);
-        schemes = allKnown.filter((sc) => {
-          return (
-            sc.name.toLowerCase().includes(ql) ||
-            sc.benefit.toLowerCase().includes(ql) ||
-            sc.shortDescription.toLowerCase().includes(ql) ||
-            (sc.eligibility_rules || []).some((r) => r.toLowerCase().includes(ql))
-          );
-        });
-      }
-
-      // Update Chat Bot response
-      if (schemes.length > 0) {
-        const replyText = t("chat.replyMatch")
-          .replace("{count}", String(schemes.length))
-          .replace("{query}", query);
-
-        setMsgs((m) => {
-          const list = m.filter((msg) => !msg.searching);
-          return [...list, { u: false, s: replyText, schemes }];
-        });
-
-        // Update the main view cards dynamically
-        setCustomSchemes(schemes);
-        setSearchHeader(
-          t("chat.searchTitle")
-            .replace("{count}", String(schemes.length))
-            .replace("{query}", query)
+        schemes = getAllLocalizedSchemes(lang, t).filter((sc) =>
+          sc.name.toLowerCase().includes(ql) ||
+          sc.benefit.toLowerCase().includes(ql) ||
+          sc.shortDescription.toLowerCase().includes(ql) ||
+          (sc.eligibility_rules || []).some((r) => r.toLowerCase().includes(ql))
         );
-
-        // Voice Readback (Speech Synthesis)
-        if ("speechSynthesis" in window) {
-          try {
-            window.speechSynthesis.cancel();
-            const voiceText = t("chat.voiceReply").replace("{count}", String(schemes.length));
-            const utter = new SpeechSynthesisUtterance(voiceText);
-            utter.lang = SPEECH_TAG[lang] || "en-IN";
-            window.speechSynthesis.speak(utter);
-          } catch { /* TTS not critical */ }
-        }
-      } else {
-        setMsgs((m) => {
-          const list = m.filter((msg) => !msg.searching);
-          return [...list, { u: false, s: t("chat.noMatch") }];
-        });
       }
+
+      if (schemes.length === 0) {
+        replaceSearchingMsg({ u: false, s: t("chat.noMatch") });
+        return;
+      }
+
+      const replyText = t("chat.replyMatch")
+        .replace("{count}", String(schemes.length))
+        .replace("{query}", query);
+
+      replaceSearchingMsg({ u: false, s: replyText, schemes });
+      setCustomSchemes(schemes);
+      setSearchHeader(
+        t("chat.searchTitle")
+          .replace("{count}", String(schemes.length))
+          .replace("{query}", query)
+      );
+      announceMatchCount(schemes.length);
     } catch {
-      setMsgs((m) => {
-        const list = m.filter((msg) => !msg.searching);
-        return [
-          ...list,
-          {
-            u: false,
-            s: t("audio.networkError")
-          }
-        ];
-      });
+      replaceSearchingMsg({ u: false, s: t("audio.networkError") });
     }
   };
 
   // Voice Speech Recognition
   const speak = () => {
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const w = window as SpeechWindow;
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) {
       alert(t("audio.notSupported"));
       setChat(true);
@@ -165,8 +164,8 @@ export default function SahayakHome({ onApply, onFind, onCheck, onSupport }: Pro
     r.onstart = () => setListening(true);
     r.onend = () => setListening(false);
     r.onerror = () => setListening(false);
-    r.onresult = (e: any) => {
-      const s = e.results[0][0].transcript as string;
+    r.onresult = (e) => {
+      const s = e.results[0][0].transcript;
       setQ(s);
       ask(s);
     };
@@ -285,7 +284,7 @@ export default function SahayakHome({ onApply, onFind, onCheck, onSupport }: Pro
                 key={img}
                 className="sh-tile"
                 style={{ backgroundImage: `url(/images/${img}.webp)` }}
-                onClick={() => ask((queryKey as any)[lang] || queryKey.en)}
+                onClick={() => ask(queryKey[lang] || queryKey.en)}
               >
                 <Icon className="ic" aria-hidden />
                 <span className="t">

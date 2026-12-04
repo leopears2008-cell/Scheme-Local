@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { makeT, shared_, SupportedLanguage } from "./i18n";
+import { isSupportedLanguage, makeT, shared_, SupportedLanguage } from "./i18n";
 import { getProfile, saveProfile, ProfileData } from "./profile-vault";
 
 interface Ctx {
@@ -15,13 +15,11 @@ interface Ctx {
 const C = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(C);
 
-const VALID_LANGS: SupportedLanguage[] = ["ta", "en", "hi"];
-
 function getInitialLang(): SupportedLanguage {
   try {
     const saved = localStorage.getItem("msg_lang") || localStorage.getItem("sahayak-lang");
-    if (saved && VALID_LANGS.includes(saved as SupportedLanguage)) {
-      return saved as SupportedLanguage;
+    if (saved && isSupportedLanguage(saved)) {
+      return saved;
     }
   } catch {}
   return "en";
@@ -43,14 +41,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [profile]);
 
   const setLang = useCallback((l: string) => {
-    const validLang = (VALID_LANGS.includes(l as SupportedLanguage) ? l : "en") as SupportedLanguage;
+    const validLang: SupportedLanguage = isSupportedLanguage(l) ? l : "en";
     try {
       localStorage.setItem("msg_lang", validLang);
       localStorage.setItem("sahayak-lang", validLang);
     } catch {}
     setLangState(validLang);
-    document.documentElement.lang = validLang;
-    document.documentElement.dir = "ltr";
   }, []);
 
   // Ensure document language is set on mount and when lang changes
@@ -61,10 +57,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const t = useMemo(() => makeT(lang), [lang]);
   const label = useCallback((ns: string, k: string) => shared_(lang, ns, k), [lang]);
-
-  return (
-    <C.Provider value={{ lang, setLang, t, label, profile, updateProfile, sessionId }}>
-      {children}
-    </C.Provider>
+  const value = useMemo(
+    () => ({ lang, setLang, t, label, profile, updateProfile, sessionId }),
+    [lang, setLang, t, label, profile, updateProfile, sessionId]
   );
+
+  return <C.Provider value={value}>{children}</C.Provider>;
 }

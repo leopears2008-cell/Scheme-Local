@@ -58,8 +58,8 @@ async function req<T>(path: string, init: RequestInit = {}, needsAuth = false, t
         ...(init.headers || {})
       }
     });
-  } catch (err: any) {
-    if (err?.name === "AbortError") {
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === "AbortError") {
       throw new ApiError(408, "Request timed out. The server took too long to respond.");
     }
     if (typeof navigator !== "undefined" && !navigator.onLine) {

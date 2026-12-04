@@ -351,6 +351,13 @@ export function formatBenefit(
   return `${formattedAmount}${cleanFreq}`;
 }
 
+function resolveSchemeLocale(scheme: SchemeDefinition, locale: string): SchemeLocale | undefined {
+  if (locale === "ta" || locale === "en" || locale === "hi") {
+    return scheme[locale];
+  }
+  return undefined;
+}
+
 export function getLocalizedScheme(
   scheme: SchemeDefinition,
   locale: string,
@@ -358,7 +365,7 @@ export function getLocalizedScheme(
 ): LocalizedSchemeView {
   const isDev = Boolean(import.meta.env?.DEV);
 
-  let data: SchemeLocale | undefined = (scheme as any)[locale];
+  let data = resolveSchemeLocale(scheme, locale);
 
   if (!data) {
     if (isDev) {

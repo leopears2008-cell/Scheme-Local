@@ -37,8 +37,14 @@ export const SPEECH_TAG: Record<string, string> = {
   ur: "ur-IN",
 };
 
+const IS_DEV = Boolean(import.meta.env?.DEV);
+
+export function isSupportedLanguage(code: string): code is SupportedLanguage {
+  return LANGS.some((l) => l.code === code);
+}
+
 // All available locales
-const locales: Record<string, any> = {
+const locales: Record<string, Record<string, unknown>> = {
   en,
   hi,
   ta,
@@ -54,49 +60,33 @@ const locales: Record<string, any> = {
   ur,
 };
 
-function resolveKey(obj: any, key: string): string | undefined {
-  if (!obj || typeof obj !== "object") return undefined;
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "";
+}
 
-  // 1. Direct key on root object
-  if (typeof obj[key] === "string" && obj[key].trim() !== "") {
-    return obj[key];
-  }
-
-  // 2. Direct key in ui namespace (e.g. obj.ui["hero.h1"])
-  if (obj.ui && typeof obj.ui[key] === "string" && obj.ui[key].trim() !== "") {
-    return obj.ui[key];
-  }
-
-  // 3. Dot-nested path traversal (e.g. "hero.h1" -> obj.hero.h1 or obj.ui.hero.h1)
-  const parts = key.split(".");
-  let cur = obj;
+function getNestedString(root: unknown, parts: string[]): string | undefined {
+  let cur: unknown = root;
   for (const part of parts) {
     if (cur == null || typeof cur !== "object") {
-      cur = undefined;
-      break;
+      return undefined;
     }
-    cur = cur[part];
+    cur = (cur as Record<string, unknown>)[part];
   }
-  if (typeof cur === "string" && cur.trim() !== "") {
-    return cur;
-  }
+  return isNonEmptyString(cur) ? cur : undefined;
+}
 
-  // Try dot-nested in obj.ui
-  if (obj.ui && typeof obj.ui === "object") {
-    let curUi = obj.ui;
-    for (const part of parts) {
-      if (curUi == null || typeof curUi !== "object") {
-        curUi = undefined;
-        break;
-      }
-      curUi = curUi[part];
-    }
-    if (typeof curUi === "string" && curUi.trim() !== "") {
-      return curUi;
-    }
-  }
+function resolveKey(obj: Record<string, unknown> | undefined, key: string): string | undefined {
+  if (!obj || typeof obj !== "object") return undefined;
 
-  return undefined;
+  // 1. Direct key on root object or ui namespace
+  if (isNonEmptyString(obj[key])) return obj[key];
+
+  const ui = obj.ui as Record<string, unknown> | undefined;
+  if (ui && isNonEmptyString(ui[key])) return ui[key];
+
+  // 2. Dot-nested path traversal on root object, then ui namespace
+  const parts = key.split(".");
+  return getNestedString(obj, parts) ?? (ui ? getNestedString(ui, parts) : undefined);
 }
 
 /**
@@ -110,52 +100,47 @@ function resolveKey(obj: any, key: string): string | undefined {
  * RULE: Logs console.warn in development when a key is missing.
  */
 export function makeT(lang: string) {
-  const isDev = Boolean(import.meta.env?.DEV);
-
   return (key: string): string => {
     // 1. Try selected language
-    const langObj = locales[lang];
-    const val = resolveKey(langObj, key);
-    if (val !== undefined) {
-      return val;
-    }
+    const val = resolveKey(locales[lang], key);
+    if (val !== undefined) return val;
 
     // 2. Fall back to English (NEVER to Tamil)
     if (lang !== "en") {
       const enVal = resolveKey(locales.en, key);
-      if (enVal !== undefined) {
-        return enVal;
-      }
+      if (enVal !== undefined) return enVal;
     }
 
     // 3. Fall back to key name and log warning in development
-    if (isDev) {
+    if (IS_DEV) {
       console.warn(`[i18n] Missing translation for key: "${key}" in language: "${lang}"`);
     }
     return key;
   };
 }
 
+function readSharedEntry(localeObj: Record<string, unknown> | undefined, ns: string, key: string): string | undefined {
+  const section = localeObj?.[ns];
+  if (!section || typeof section !== "object") return undefined;
+  const val = (section as Record<string, unknown>)[key];
+  if (val === undefined || val === null) return undefined;
+  const text = String(val);
+  return text.trim() !== "" ? text : undefined;
+}
+
 /**
  * Shared category / status / docType label lookup with fallback to English then formatted key.
  */
 export function shared_(lang: string, ns: string, key: string): string {
-  const isDev = Boolean(import.meta.env?.DEV);
+  const cur = readSharedEntry(locales[lang], ns, key);
+  if (cur !== undefined) return cur;
 
-  const cur = locales[lang]?.[ns]?.[key];
-  if (cur !== undefined && cur !== null && String(cur).trim() !== "") {
-    return String(cur);
-  }
-
-  // Fall back to English
   if (lang !== "en") {
-    const enVal = locales.en?.[ns]?.[key];
-    if (enVal !== undefined && enVal !== null && String(enVal).trim() !== "") {
-      return String(enVal);
-    }
+    const enVal = readSharedEntry(locales.en, ns, key);
+    if (enVal !== undefined) return enVal;
   }
 
-  if (isDev) {
+  if (IS_DEV) {
     console.warn(`[i18n] Missing shared label for [${ns}][${key}] in language: "${lang}"`);
   }
   return key.replace(/_/g, " ");

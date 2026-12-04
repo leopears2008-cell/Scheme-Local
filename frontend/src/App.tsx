@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { LANGS } from "./lib/i18n";
 import { useApp } from "./lib/state";
 import { api } from "./lib/api";
+import { adminApi } from "./lib/adminApi";
 import Talk from "./pages/Talk"; import Find from "./pages/Find"; import Check from "./pages/Check";
 import Docs from "./pages/Docs"; import Apply from "./pages/Apply"; import Track from "./pages/Track";
 import Login from "./pages/Login"; import Verify from "./pages/admin/Verify";
@@ -50,7 +51,9 @@ export default function App() {
   // Role is read from the BACKEND (/api/me), never from the token or the UI.
   useEffect(() => {
     if (!signedIn) { setIsAdmin(false); return; }
-    import("./lib/adminApi").then(({ adminApi }) => adminApi.me().then((m: any) => setIsAdmin(m.role === "admin" || m.role === "super_admin")).catch(() => setIsAdmin(false)));
+    adminApi.me()
+      .then((m) => setIsAdmin(m.role === "admin" || m.role === "super_admin"))
+      .catch(() => setIsAdmin(false));
   }, [signedIn]);
   const go = (x: Tab, param?: string) => {
     // every navigation re-reads the guest state, so a login or guest start elsewhere takes effect at once
@@ -76,7 +79,6 @@ export default function App() {
         onFind={(query?: string) => go("find", query)}
         onCheck={() => go("check")}
         onSupport={() => go("talk")}
-        onBack={() => go("find")}
       />
     );
   }
@@ -114,7 +116,7 @@ export default function App() {
           <div className="feature-hero-banner" role="presentation">
             <div className="feature-hero-content">
               <span className="feature-hero-badge">🇮🇳 SchemeLocal</span>
-              <h2 className="feature-hero-title">{t(tab as any)}</h2>
+              <h2 className="feature-hero-title">{t(tab)}</h2>
             </div>
             <div className="feature-hero-photo" aria-hidden="true" />
           </div>
