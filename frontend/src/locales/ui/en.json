@@ -15,7 +15,7 @@
     "sendLabel": "Send"
   },
   "navigation": {
-    "sahayakPortal": "Sahayak Portal",
+    "sahayakPortal": "SchemeLocal Portal",
     "admin": "Admin",
     "signInRequired": "Sign in required",
     "guestUnavailable": "Not available in guest mode",
@@ -155,9 +155,9 @@
     "audioReadFail": "Failed to read audio blob"
   },
   "homepage": {
-    "brand": "Sahayak",
+    "brand": "SchemeLocal",
     "tag": "Government Scheme Assistant",
-    "homeAria": "Sahayak home",
+    "homeAria": "SchemeLocal home",
     "searchPh": "Search schemes…",
     "navSchemes": "Schemes",
     "navEligibility": "Eligibility",
@@ -189,10 +189,10 @@
     "voiceUnsupported": "Voice input is supported in Chrome, Edge and WebKit browsers."
   },
   "chatbot": {
-    "title": "Sahayak AI",
+    "title": "SchemeLocal AI",
     "subtitle": "Your government scheme assistant",
-    "botAlt": "Sahayak Assistant",
-    "greeting": "Hello! I'm Sahayak. Speak or type your query to search all 400+ government schemes and find matching schemes immediately. How can I help?",
+    "botAlt": "SchemeLocal Assistant",
+    "greeting": "Hello! I'm SchemeLocal. Speak or type your query to search all 400+ government schemes and find matching schemes immediately. How can I help?",
     "chip1": "Farmer schemes",
     "chip2": "Women schemes",
     "chip3": "Student scholarship",

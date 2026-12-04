@@ -58,11 +58,11 @@ const TR: Record<string, Record<Lang, string>> = {
   govtData: { ta: "அரசு தரவு", en: "Govt. Data", hi: "सरकारी डेटा" },
   fast: { ta: "வேகமான", en: "Lightning Fast", hi: "तेज़" },
   welfare: { ta: "மக்கள் நலன்", en: "People First", hi: "जन कल्याण" },
-  chatTitle: { ta: "சகாயக் AI", en: "Sahayak AI", hi: "सहायक AI" },
+  chatTitle: { ta: "SchemeLocal AI", en: "SchemeLocal AI", hi: "SchemeLocal AI" },
   chatWelcome: {
-    ta: "வணக்கம்! நான் சகாயக், உங்கள் அரசு திட்ட உதவியாளர். எப்படி உதவலாம்?",
-    en: "Hello! I'm Sahayak, your government scheme assistant. How can I help you today?",
-    hi: "नमस्ते! मैं सहायक हूँ, आपका सरकारी योजना सहायक।",
+    ta: "வணக்கம்! நான் SchemeLocal, உங்கள் அரசு திட்ட உதவியாளர். எப்படி உதவலாம்?",
+    en: "Hello! I'm SchemeLocal, your government scheme assistant. How can I help you today?",
+    hi: "नमस्ते! मैं SchemeLocal हूँ, आपका सरकारी योजना सहायक।",
   },
   typeMessage: { ta: "ஒரு செய்தியை தட்டச்சு செய்யவும்...", en: "Type a message...", hi: "संदेश लिखें..." },
   subtitle: { ta: "அரசு திட்ட உதவியாளர்", en: "Government Scheme Assistant", hi: "सरकारी योजना सहायक" },
@@ -162,13 +162,13 @@ function Navbar({ lang, setLang, onLogin }: { lang: Lang; setLang: (l: Lang) => 
         {/* Logo */}
         <div className="flex items-center gap-3 shrink-0">
           <img
-            src="/images/sahayak-logo.webp"
-            alt="Sahayak Logo"
+            src="/images/logo-emblem.webp"
+            alt="SchemeLocal Logo"
             className="w-10 h-10 rounded-full object-cover shadow border border-white/20"
           />
           <div className="leading-tight">
             <div className="font-bold text-base" style={{ color: C.navy }}>
-              சகாயக் <span className="text-sm font-medium">| Sahayak</span>
+              SchemeLocal
             </div>
             <div className="text-xs" style={{ color: "#6B7280" }}>{t("subtitle", lang)}</div>
           </div>
@@ -1058,9 +1058,9 @@ function AuthModal({ isOpen, onClose, lang }: { isOpen: boolean; onClose: () => 
 
             {/* Header */}
             <div className="text-center mb-6">
-              <img src="/images/sahayak-logo.webp" alt="Sahayak Logo" className="w-14 h-14 rounded-2xl mx-auto mb-3 object-contain shadow-sm" />
+              <img src="/images/logo-emblem.webp" alt="SchemeLocal Logo" className="w-14 h-14 rounded-2xl mx-auto mb-3 object-contain shadow-sm" />
               <h2 id="auth-modal-title" className="text-xl font-bold" style={{ color: C.text }}>
-                {lang === "ta" ? "சகாயக்-இல் உள்நுழைக" : "Sign in to Sahayak"}
+                {lang === "ta" ? "SchemeLocal-இல் உள்நுழைக" : "Sign in to SchemeLocal"}
               </h2>
               <p className="text-xs mt-1" style={{ color: "#6B7280" }}>
                 {lang === "ta" ? "உங்கள் அரசு திட்டங்களை அணுகவும்" : "Access your government scheme benefits"}
@@ -1313,9 +1313,9 @@ function Footer({ lang }: { lang: Lang }) {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           <div className="md:col-span-2">
             <div className="flex items-center gap-3 mb-4">
-              <img src="/images/sahayak-logo.webp" alt="Sahayak Logo" className="w-10 h-10 rounded-full object-contain bg-white/10" />
+              <img src="/images/logo-emblem.webp" alt="SchemeLocal Logo" className="w-10 h-10 rounded-full object-contain bg-white/10" />
               <div>
-                <div className="font-bold text-white">சகாயக் | Sahayak</div>
+                <div className="font-bold text-white">SchemeLocal</div>
                 <div className="text-xs text-blue-200">{t("subtitle", lang)}</div>
               </div>
             </div>
@@ -1341,7 +1341,7 @@ function Footer({ lang }: { lang: Lang }) {
         </div>
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3" style={{ borderTop: "1px solid rgba(255,255,255,0.1)" }}>
           <p className="text-xs text-blue-300">
-            © 2025 Sahayak. {lang === "ta" ? "அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டுள்ளன." : "All rights reserved."} | Illustrative Demo
+            © 2025 SchemeLocal. {lang === "ta" ? "அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டுள்ளன." : "All rights reserved."} | Illustrative Demo
           </p>
           <div className="flex items-center gap-1.5 text-xs text-blue-300">
             <Shield className="w-3.5 h-3.5" style={{ color: C.green }} />

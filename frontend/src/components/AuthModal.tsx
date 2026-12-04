@@ -214,7 +214,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }: AuthModal
 
         <div className="p-8">
           <div className="text-center mb-6">
-            <h2 className="text-2xl font-bold text-[#1E40AF]">சகாயக் | Sahayak</h2>
+            <h2 className="text-2xl font-bold text-[#1E40AF]">SchemeLocal</h2>
             <p className="text-sm text-gray-500 mt-1">உள்நுழைக / Login</p>
           </div>
 

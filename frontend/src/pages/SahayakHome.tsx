@@ -16,7 +16,7 @@ type Props = {
   onFind: (query?: string) => void;
   onCheck: () => void;
   onSupport: () => void;
-  onBack: () => void;
+  onBack?: () => void;
 };
 
 interface SchemeItem {
@@ -46,7 +46,7 @@ const TILES = [
   { img: "cat-students", Icon: GraduationCap, catKey: "students", queryKey: { ta: "மாணவர்", en: "student", hi: "छात्र" } },
 ];
 
-export default function SahayakHome({ onApply, onFind, onCheck, onSupport, onBack }: Props) {
+export default function SahayakHome({ onApply, onFind, onCheck, onSupport }: Props) {
   const { lang, setLang, t } = useApp();
   const [q, setQ] = useState("");
   const [hq, setHq] = useState("");
@@ -392,14 +392,14 @@ export default function SahayakHome({ onApply, onFind, onCheck, onSupport, onBac
 
       <footer className="sh-foot">
         <p lang={lang}>{t("disclaimer")}</p>
-        <button onClick={onBack}>{t("nav.backToClassic")}</button>
+        <p className="mt-1 font-semibold" lang={lang}>{t("footer.copyright")}</p>
       </footer>
 
-      {/* Floating Sahayak AI Assistant Window */}
+      {/* Floating SchemeLocal AI Assistant Window */}
       {chat && (
-        <section className="sh-cw" aria-label="Sahayak AI">
+        <section className="sh-cw" aria-label="SchemeLocal AI">
           <div className="sh-cwh">
-            <img src="/images/bot.webp" alt="Sahayak Assistant" />
+            <img src="/images/bot.webp" alt="SchemeLocal Assistant" />
             <div>
               <b>{t("chat.title")}</b>
               <small lang={lang}>{t("chat.subtitle")}</small>

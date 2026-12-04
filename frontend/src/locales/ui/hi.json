@@ -15,7 +15,7 @@
     "sendLabel": "भेजें"
   },
   "navigation": {
-    "sahayakPortal": "सहायक पोर्टल",
+    "sahayakPortal": "SchemeLocal पोर्टल",
     "admin": "एडमिन",
     "signInRequired": "साइन इन आवश्यक है",
     "guestUnavailable": "अतिथि मोड में उपलब्ध नहीं",
@@ -155,9 +155,9 @@
     "audioReadFail": "ऑडियो पढ़ा नहीं जा सका"
   },
   "homepage": {
-    "brand": "सहायक",
+    "brand": "SchemeLocal",
     "tag": "सरकारी योजना सहायक",
-    "homeAria": "सहायक होम",
+    "homeAria": "SchemeLocal होम",
     "searchPh": "योजनाएँ खोजें…",
     "navSchemes": "योजनाएँ",
     "navEligibility": "पात्रता",
@@ -189,10 +189,10 @@
     "voiceUnsupported": "वॉइस इनपुट Chrome, Edge और WebKit ब्राउज़र में समर्थित है।"
   },
   "chatbot": {
-    "title": "सहायक AI",
+    "title": "SchemeLocal AI",
     "subtitle": "आपका सरकारी योजना सहायक",
-    "botAlt": "सहायक असिस्टेंट",
-    "greeting": "नमस्ते! मैं सहायक हूँ। आप बोलकर या लिखकर सभी सरकारी योजनाओं में से अपनी पात्र योजना खोज सकते हैं। मैं कैसे मदद करूँ?",
+    "botAlt": "SchemeLocal असिस्टेंट",
+    "greeting": "नमस्ते! मैं SchemeLocal हूँ। आप बोलकर या लिखकर सभी सरकारी योजनाओं में से अपनी पात्र योजना खोज सकते हैं। मैं कैसे मदद करूँ?",
     "chip1": "किसान योजनाएं",
     "chip2": "महिला योजनाएं",
     "chip3": "छात्रवृत्ति योजना",
