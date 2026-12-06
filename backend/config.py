@@ -33,21 +33,17 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")                  # public key; RLS protects data
 SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")  # SERVER ONLY, bypasses RLS
 SUPABASE_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET", "")              # legacy HS256 projects; leave empty to use JWKS
-SUPER_ADMIN_PHONES = [p.strip() for p in os.environ.get("SUPER_ADMIN_PHONES", "").split(",") if p.strip()]  # E.164, bootstrap only
+SUPER_ADMIN_EMAILS = [e.strip().lower() for e in os.environ.get("SUPER_ADMIN_EMAILS", "").split(",") if e.strip()]  # verified emails, bootstrap only
 CORS_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 TRUST_PROXY = os.environ.get("TRUST_PROXY", "false").lower() == "true"       # true on Render (client IP from X-Forwarded-For)
 ALLOWED_SOURCE_DOMAINS = [d.strip() for d in os.environ.get("ALLOWED_SOURCE_DOMAINS", "").split(",") if d.strip()]
-FRESH_LOGIN_MINUTES = int(os.environ.get("FRESH_LOGIN_MINUTES", "15"))       # admin verify/reject needs a recent OTP login
+FRESH_LOGIN_MINUTES = int(os.environ.get("FRESH_LOGIN_MINUTES", "15"))       # admin verify/reject needs a recent sign-in
 RATE_LIMIT_DEFAULT = int(os.environ.get("RATE_LIMIT_DEFAULT", "120"))        # requests / minute / client
 RATE_LIMIT_AI = int(os.environ.get("RATE_LIMIT_AI", "20"))                   # chat, OCR, voice, translate
 MAX_BODY_BYTES = int(os.environ.get("MAX_BODY_BYTES", str(1_000_000)))
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", str(12_000_000)))  # base64 images/audio
 GEMINI_TIMEOUT_S = int(os.environ.get("GEMINI_TIMEOUT_S", "45"))
 VERIFICATION_VALIDITY_DAYS = int(os.environ.get("VERIFICATION_VALIDITY_DAYS", "180"))
-# Demo sign-in: lets named judge accounts (email + password) use Talk/Docs/Apply/Track WITHOUT an SMS.
-# Default off. When off, phone-verified sign-in is required everywhere. Never enable in a real public launch.
-DEMO_AUTH_ENABLED = os.environ.get("DEMO_AUTH_ENABLED", "false").lower() == "true"
-DEMO_AUTH_EMAILS = [e.strip().lower() for e in os.environ.get("DEMO_AUTH_EMAILS", "").split(",") if e.strip()]
 # Guest sessions: no OTP or password. Off in production unless explicitly enabled AND a secret is set.
 GUEST_ENABLED = os.environ.get("GUEST_ENABLED", "true" if os.environ.get("ENV", "development") != "production" else "false").lower() == "true"
 GUEST_TOKEN_SECRET = os.environ.get("GUEST_TOKEN_SECRET", "")

@@ -1,4 +1,4 @@
-"""Admin verification dashboard API. Every write: role-checked on the server, fresh OTP login for decisions,
+"""Admin verification dashboard API. Every write: role-checked on the server, fresh login session for decisions,
 written through the service role, and recorded in scheme_history + audit_logs.
 The AI never sets a verification status. Only a named human reviewer action can."""
 import re
@@ -57,7 +57,7 @@ class Decision(BaseModel):
 
 
 def _admin_label(p: Principal) -> str:
-    return p.masked_phone
+    return p.masked_email
 
 
 def _check_scheme(d: SchemeIn):

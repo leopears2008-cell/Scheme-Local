@@ -1,11 +1,13 @@
-"""Backend JWT validation + role resolution. The frontend is never trusted for identity or role.
+"""Supabase JWT validation and server-side role resolution.
 
-Login is Supabase phone-OTP (done client-side with supabase-js). The backend only ever sees the resulting
-access token, verifies its signature/expiry/audience, requires a verified phone number, and looks the role up
-in the server-managed `user_roles` table (NOT in user_metadata, which users can edit)."""
+The browser authenticates directly with Supabase Auth. This API accepts only signed
+Supabase access tokens, then confirms the email-verification state with Supabase Auth.
+No locally minted or demo JWT can authenticate a citizen.
+"""
 import time
 from dataclasses import dataclass, field
 
+import httpx
 import jwt
 from fastapi import Depends, Header, HTTPException
 
@@ -22,7 +24,7 @@ class Principal:
     token: str
     iat: int
     email: str = ""
-    phone_verified: bool = True
+    full_name: str = ""
     email_verified: bool = False
     _role: str | None = field(default=None, repr=False)
 
@@ -36,38 +38,70 @@ class Principal:
             return "guest"
         if self._role is None:
             r = repo().get_role(self.user_id)
-            if self.phone and self.phone in config.SUPER_ADMIN_PHONES and r != "super_admin":
-                repo().set_role(self.user_id, "super_admin", granted_by=None)   # bootstrap from server env only
+            if self.email and self.email in config.SUPER_ADMIN_EMAILS and r != "super_admin":
+                repo().set_role(self.user_id, "super_admin", granted_by=None)
                 r = "super_admin"
             self._role = r or "citizen"
         return self._role
 
     @property
     def masked_phone(self) -> str:
-        return ("*" * max(len(self.phone) - 4, 0) + self.phone[-4:]) if self.phone else ""
+        # Retained for response compatibility; phone numbers are no longer auth identifiers.
+        return ""
+
+    @property
+    def masked_email(self) -> str:
+        if "@" not in self.email:
+            return ""
+        local, domain = self.email.split("@", 1)
+        return f"{local[:1]}***@{domain}"
 
 
 def decode_token(token: str) -> dict:
     try:
-        common = dict(audience="authenticated", options={"require": ["exp", "sub", "aud"]}, leeway=10)
+        common = dict(audience="authenticated", options={"require": ["exp", "sub", "aud", "session_id"]}, leeway=10)
         if config.SUPABASE_URL:
             common["issuer"] = f"{config.SUPABASE_URL}/auth/v1"
         if config.SUPABASE_JWT_SECRET:
             claims = jwt.decode(token, config.SUPABASE_JWT_SECRET, algorithms=["HS256"], **common)
         elif config.SUPABASE_URL:
             if "c" not in _jwks:
-                _jwks["c"] = jwt.PyJWKClient(f"{config.SUPABASE_URL}/auth/v1/.well-known/jwks.json", cache_keys=True)
+                _jwks["c"] = jwt.PyJWKClient(
+                    f"{config.SUPABASE_URL}/auth/v1/.well-known/jwks.json", cache_keys=True
+                )
             key = _jwks["c"].get_signing_key_from_jwt(token).key
             claims = jwt.decode(token, key, algorithms=["ES256", "RS256"], **common)
         else:
-            raise HTTPException(503, "Auth is not configured on the server")
+            raise HTTPException(503, "Supabase authentication is not configured on the server")
     except HTTPException:
         raise
     except jwt.PyJWTError:
         raise HTTPException(401, "Invalid or expired session", headers={"WWW-Authenticate": "Bearer"})
-    if claims.get("role") != "authenticated":      # rejects the public anon key and service tokens
+    if claims.get("role") != "authenticated":
         raise HTTPException(401, "Invalid session")
+    if claims.get("is_anonymous") is True:
+        raise HTTPException(401, "A registered account is required")
     return claims
+
+
+def _email_is_confirmed(token: str, email: str, claims: dict) -> bool:
+    """Use a signed confirmation claim when present; otherwise ask Supabase Auth directly."""
+    if claims.get("email_confirmed_at"):
+        return True
+    if not config.SUPABASE_URL or not config.SUPABASE_ANON_KEY:
+        raise HTTPException(503, "Supabase Auth is not configured on the server")
+    try:
+        response = httpx.get(
+            f"{config.SUPABASE_URL}/auth/v1/user",
+            headers={"apikey": config.SUPABASE_ANON_KEY, "Authorization": f"Bearer {token}"},
+            timeout=5.0,
+        )
+    except httpx.HTTPError:
+        raise HTTPException(503, "Unable to verify the Supabase session. Please retry.")
+    if response.status_code != 200:
+        raise HTTPException(401, "Session is invalid or expired", headers={"WWW-Authenticate": "Bearer"})
+    user = response.json()
+    return bool(user.get("email_confirmed_at") and (user.get("email") or "").lower() == email)
 
 
 def optional_user(authorization: str | None = Header(None)) -> Principal | None:
@@ -79,67 +113,48 @@ def optional_user(authorization: str | None = Header(None)) -> Principal | None:
     from security import guest as guest_mod
     if guest_mod.is_guest_token(token):
         c = guest_mod.verify_token(token)
-        return Principal(user_id=c["sub"], phone="", token=token, iat=int(c.get("iat", 0)), phone_verified=False, email_verified=False)
-    c = decode_token(token)
-    has_phone = bool(c.get("phone"))
-    phone_v = bool(c.get("phone_verified", True if has_phone else False))
-    has_email = bool(c.get("email"))
-    email_v = bool(c.get("email_verified", True if (has_email and (c.get("email_confirmed_at") or c.get("email_verified"))) else False))
-    p = Principal(
-        user_id=c["sub"],
-        phone=c.get("phone") or "",
+        return Principal(user_id=c["sub"], phone="", token=token, iat=int(c.get("iat", 0)))
+    claims = decode_token(token)
+    email = (claims.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(401, "Email identity is missing from the Supabase session")
+    verified = _email_is_confirmed(token, email, claims)
+    return Principal(
+        user_id=claims["sub"],
+        phone="",
         token=token,
-        iat=int(c.get("iat", 0)),
-        email=(c.get("email") or "").lower(),
-        phone_verified=phone_v,
-        email_verified=email_v,
+        iat=int(claims.get("iat", 0)),
+        email=email,
+        full_name=str((claims.get("user_metadata") or {}).get("full_name") or (claims.get("user_metadata") or {}).get("name") or "")[:100],
+        email_verified=verified,
     )
-    if _is_demo_account(p):
-        p.phone_verified = True
-        p.email_verified = True
-    return p
-
-
-def _is_demo_account(p: Principal) -> bool:
-    """Demo sign-in is only possible when the flag is on AND the email is on the allowlist."""
-    return bool(config.DEMO_AUTH_ENABLED and p.email and p.email in config.DEMO_AUTH_EMAILS)
 
 
 def require_user(p: Principal | None = Depends(optional_user)) -> Principal:
-    """Signed-in citizens and admins only. Guest tokens are refused here, on every protected route."""
+    """Registered, email-verified citizens and admins only."""
     if p is None:
         raise HTTPException(401, "Login required", headers={"WWW-Authenticate": "Bearer"})
     if p.is_guest:
-        raise HTTPException(403, "Guest sessions can explore schemes and use chat. Sign in to save records, upload files or use this feature.")
-    if not p.phone and not _is_demo_account(p):      # every account needs a verified mobile number...
-        raise HTTPException(403, "A verified mobile number is required")   # ...except allowlisted demo accounts (flag on)
+        raise HTTPException(403, "Guest sessions cannot save records or use this feature. Sign in with a verified email.")
+    if not p.email_verified:
+        raise HTTPException(403, "Verify your email address before using this feature.")
     return p
 
 
 def require_verified_applicant(p: Principal = Depends(require_user)) -> Principal:
-    """Strict server-side gate: only applicants with a verified mobile number OTP can apply.
-    No guest access. Applications require genuine mobile number verification."""
-    if p.is_guest:
-        raise HTTPException(
-            status_code=403,
-            detail="Guest sessions cannot apply. Please verify your mobile number with OTP."
-        )
-    if not p.phone or not p.phone_verified:
-        raise HTTPException(
-            status_code=403,
-            detail="Mobile number OTP verification is required before applying for government schemes."
-        )
+    """Applications and official form generation require a verified Supabase email."""
+    if not p.email_verified:
+        raise HTTPException(403, "Email verification is required before applying for government schemes.")
     return p
 
 
 def require_user_or_guest(p: Principal | None = Depends(optional_user)) -> Principal:
-    """Only for the endpoints guests may use (chat and their own role lookup). Everything else uses require_user."""
     if p is None:
         raise HTTPException(401, "Login required", headers={"WWW-Authenticate": "Bearer"})
     if p.is_guest:
         return p
-    if not p.phone and not _is_demo_account(p):
-        raise HTTPException(403, "A verified mobile number is required")
+    if not p.email_verified:
+        raise HTTPException(403, "Verify your email address before using this feature.")
     return p
 
 
@@ -156,8 +171,10 @@ def require_super_admin(p: Principal = Depends(require_user)) -> Principal:
 
 
 def require_fresh(p: Principal = Depends(require_admin)) -> Principal:
-    """Verification decisions need a recent OTP login (re-proves control of the admin's mobile number)."""
     if time.time() - p.iat > config.FRESH_LOGIN_MINUTES * 60:
-        raise HTTPException(401, f"Please log in again with a new OTP (session older than {config.FRESH_LOGIN_MINUTES} min)",
-                            headers={"X-Reauth-Required": "true"})
+        raise HTTPException(
+            401,
+            f"Please sign in again (session older than {config.FRESH_LOGIN_MINUTES} min)",
+            headers={"X-Reauth-Required": "true"},
+        )
     return p
