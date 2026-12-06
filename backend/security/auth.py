@@ -83,8 +83,10 @@ def decode_token(token: str) -> dict:
     return claims
 
 
-def _email_is_confirmed(token: str, email: str) -> bool:
-    """Ask Supabase Auth for authoritative confirmation state; never trust user-editable metadata."""
+def _email_is_confirmed(token: str, email: str, claims: dict) -> bool:
+    """Use a signed confirmation claim when present; otherwise ask Supabase Auth directly."""
+    if claims.get("email_confirmed_at"):
+        return True
     if not config.SUPABASE_URL or not config.SUPABASE_ANON_KEY:
         raise HTTPException(503, "Supabase Auth is not configured on the server")
     try:
@@ -115,7 +117,7 @@ def optional_user(authorization: str | None = Header(None)) -> Principal | None:
     email = (claims.get("email") or "").strip().lower()
     if not email:
         raise HTTPException(401, "Email identity is missing from the Supabase session")
-    verified = _email_is_confirmed(token, email)
+    verified = _email_is_confirmed(token, email, claims)
     return Principal(
         user_id=claims["sub"],
         phone="",
