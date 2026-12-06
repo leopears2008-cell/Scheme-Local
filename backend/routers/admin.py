@@ -57,7 +57,7 @@ class Decision(BaseModel):
 
 
 def _admin_label(p: Principal) -> str:
-    return p.masked_phone
+    return p.masked_email
 
 
 def _check_scheme(d: SchemeIn):
