@@ -37,6 +37,18 @@ def test_forged_signature_rejected(client):
     assert client.get(BASE, headers=hdr(forged)).status_code == 401
 
 
+
+def test_legacy_locally_minted_tokens_without_session_id_are_rejected(client):
+    legacy = jwt.encode(
+        {"sub": "citizen:1234567890", "email": "legacy@example.com",
+         "email_confirmed_at": int(time.time()), "aud": "authenticated",
+         "role": "authenticated", "iss": "https://test.supabase.co/auth/v1",
+         "iat": int(time.time()), "exp": int(time.time()) + 600},
+        SECRET, algorithm="HS256"
+    )
+    assert client.get(BASE, headers=hdr(legacy)).status_code == 401
+
+
 def test_token_without_email_identity_rejected(client):
     token = mint("11111111-1111-1111-1111-111111111111", email="")
     assert client.get(BASE, headers=hdr(token)).status_code == 401
