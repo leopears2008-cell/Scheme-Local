@@ -30,7 +30,7 @@ def test_unverified_email_cannot_apply_or_generate_forms():
     with pytest.raises(HTTPException) as gate:
         require_verified_applicant(p)
     assert gate.value.status_code == 403
-    assert "Verify your email" in gate.value.detail
+    assert gate.value.detail == "Email verification is required before applying for government schemes."
 
     with pytest.raises(HTTPException) as app_error:
         create(NewApp(scheme_id="pm_kisan", status="submitted"), p=p)
