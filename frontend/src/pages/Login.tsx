@@ -1,81 +1,121 @@
-import { useState } from "react";
-import { sendOtp, signInDemo, verifyOtp } from "../lib/session";
-import { supabaseConfigured } from "../lib/supabase";
+import { useEffect, useState } from "react";
+import {
+  sendPasswordReset, signInWithEmail, signInWithGoogle, signUpWithEmail,
+  updatePassword,
+} from "../lib/session";
+import { supabase, supabaseConfigured } from "../lib/supabase";
 import { api } from "../lib/api";
 import { saveGuestSession } from "../lib/guest";
 
-const DEMO_AUTH = (import.meta.env.VITE_DEMO_AUTH as string) === "true";
+type Mode = "login" | "signup" | "forgot" | "reset";
 
-/** Guest start: no OTP, no password. The email is optional and is not stored. */
 function GuestStart({ onDone }: { onDone: () => void }) {
-  const [email, setEmail] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const start = async () => {
     setBusy(true); setErr("");
     try {
       const r = await api.startGuest(email.trim() || undefined);
       saveGuestSession(r.token, r.expires_in);
       onDone();
-    } catch (e) { setErr(String((e as Error).message)); }
-    setBusy(false);
+    } catch (e) { setErr((e as Error).message || "Unable to start guest session."); }
+    finally { setBusy(false); }
   };
   return (
     <section className="card">
       <h3>Continue as guest</h3>
-      <p className="muted small">No code or password. Guests can browse schemes, check eligibility and chat. Guests cannot save records, upload files or use admin tools. The session lasts 2 hours and ends when you close the tab.</p>
-      <label>Email (optional, not stored)<input type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-      <button disabled={busy} onClick={start}>Continue as guest</button>
+      <p className="muted small">Browse schemes, check eligibility and chat without creating an account. Guest sessions cannot save applications or use protected tools.</p>
+      <label>Email (optional)<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+      <button disabled={busy} onClick={start}>{busy ? "Please wait…" : "Continue as guest"}</button>
       {err && <p className="warn small" role="alert">{err}</p>}
     </section>
   );
 }
 
 export default function Login({ onDone }: { onDone: () => void }) {
-  return (<>
-    <LoginInner onDone={onDone} />
-    <GuestStart onDone={onDone} />
-  </>);
-}
+  const [mode, setMode] = useState<Mode>("login");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
 
-function LoginInner({ onDone }: { onDone: () => void }) {
-  const [phone, setPhone] = useState("+91"); const [code, setCode] = useState("");
-  const [stage, setStage] = useState<"phone" | "code">("phone"); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
-  if (DEMO_AUTH && supabaseConfigured) return <DemoLogin onDone={onDone} />;
-  if (!supabaseConfigured) return <section className="card"><p className="warn">Login is not configured (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY missing).</p></section>;
-  const send = async () => { setBusy(true); setErr(""); try { await sendOtp(phone.replace(/\s/g, "")); setStage("code"); } catch (e) { setErr(String((e as Error).message)); } setBusy(false); };
-  const check = async () => { setBusy(true); setErr(""); try { await verifyOtp(phone.replace(/\s/g, ""), code.trim()); onDone(); } catch (e) { setErr(String((e as Error).message)); } setBusy(false); };
-  return (
-    <section className="card">
-      <h3>Sign in with your mobile number</h3>
-      <p className="muted small">We send a one-time code by SMS. Your number is used only to sign you in and to protect your applications.</p>
-      {stage === "phone" ? (<>
-        <label>Mobile number<input inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>
-        <button disabled={busy} onClick={send}>Send code</button>
-      </>) : (<>
-        <label>6-digit code<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} /></label>
-        <button disabled={busy} onClick={check}>Verify and sign in</button>
-        <button className="link" onClick={() => setStage("phone")}>Change number</button>
-      </>)}
-      {err && <p className="warn small" role="alert">{err}</p>}
-    </section>
-  );
-}
+  useEffect(() => {
+    if (!supabaseConfigured) return;
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setMode("reset");
+        setMessage("Choose a new password for your account.");
+        setErr("");
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
-function DemoLogin({ onDone }: { onDone: () => void }) {
-  const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
-  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
-  const go = async () => {
-    setBusy(true); setErr("");
-    try { await signInDemo(email, password); onDone(); } catch (e) { setErr(String((e as Error).message)); }
-    setBusy(false);
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  const validPassword = password.length >= 10 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /\d/.test(password);
+
+  const run = async (action: () => Promise<unknown>) => {
+    setBusy(true); setErr(""); setMessage("");
+    try { await action(); }
+    catch (e) { setErr((e as Error).message || "Authentication failed. Please try again."); }
+    finally { setBusy(false); }
   };
+
+  const submit = async () => {
+    if (!validEmail) { setErr("Enter a valid email address."); return; }
+    if (mode === "signup") {
+      if (!fullName.trim()) { setErr("Enter your full name."); return; }
+      if (!validPassword) { setErr("Password must be at least 10 characters and include uppercase, lowercase and a number."); return; }
+      if (password !== confirmPassword) { setErr("Passwords do not match."); return; }
+      await run(async () => {
+        const data = await signUpWithEmail(email, password, fullName);
+        if (data.session) onDone();
+        else setMessage("Account created. Check your inbox for the verification link, then return here to sign in.");
+      });
+      return;
+    }
+    if (mode === "login") {
+      if (!password) { setErr("Enter your password."); return; }
+      await run(async () => { await signInWithEmail(email, password); onDone(); });
+      return;
+    }
+    if (mode === "forgot") {
+      await run(async () => {
+        await sendPasswordReset(email);
+        setMessage("If an account exists for this email, a password-reset link has been sent.");
+      });
+      return;
+    }
+    if (!validPassword) { setErr("New password must be at least 10 characters and include uppercase, lowercase and a number."); return; }
+    if (password !== confirmPassword) { setErr("Passwords do not match."); return; }
+    await run(async () => { await updatePassword(password); setMessage("Password updated successfully."); setMode("login"); setPassword(""); setConfirmPassword(""); });
+  };
+
+  if (!supabaseConfigured) return <section className="card"><p className="warn" role="alert">Email authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.</p></section>;
+
+  const title = mode === "signup" ? "Create your SchemeLocal account" : mode === "forgot" ? "Reset your password" : mode === "reset" ? "Choose a new password" : "Sign in with email";
   return (
-    <section className="card">
-      <h3>Demo sign-in</h3>
-      <p className="muted small">For judges: sign in with the demo account you were given. No SMS is sent.</p>
-      <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-      <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-      <button disabled={busy || !email || !password} onClick={go}>Sign in</button>
-      {err && <p className="warn small" role="alert">{err}</p>}
-    </section>
+    <>
+      <section className="card">
+        <h3>{title}</h3>
+        <p className="muted small">Secure email authentication powered by Supabase. No SMS or paid SMS provider is required.</p>
+        {(mode === "signup") && <label>Full name<input autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={100} /></label>}
+        <label>Email address<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} /></label>
+        {(mode === "login" || mode === "signup" || mode === "reset") && <label>{mode === "reset" ? "New password" : "Password"}<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} /></label>}
+        {(mode === "signup" || mode === "reset") && <label>Confirm password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} /></label>}
+        <button disabled={busy || !validEmail} onClick={submit}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Update password" : "Sign in"}</button>
+        {mode === "login" && <button className="link" disabled={busy} onClick={() => { setMode("forgot"); setErr(""); setMessage(""); }}>Forgot password?</button>}
+        {mode === "login" && <button className="filebtn" disabled={busy} onClick={() => void run(signInWithGoogle)}>Continue with Google</button>}
+        {mode !== "reset" && <p className="small muted">{mode === "login" ? "New to SchemeLocal? " : "Already have an account? "}<button className="link" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setErr(""); setMessage(""); }}>{mode === "login" ? "Create account" : "Sign in"}</button></p>}
+        {mode === "forgot" && <button className="link" onClick={() => { setMode("login"); setErr(""); setMessage(""); }}>Back to sign in</button>}
+        {err && <p className="warn small" role="alert">{err}</p>}
+        {message && <p className="notice small" role="status">{message}</p>}
+      </section>
+      <GuestStart onDone={onDone} />
+    </>
   );
 }
