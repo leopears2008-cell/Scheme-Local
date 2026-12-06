@@ -1,7 +1,7 @@
 # Supabase email authentication setup
 
 1. Open your existing Supabase project.
-2. Go to **Authentication → Providers → Email** and enable Email provider. Disable the **Phone** provider so no phone OTP or SMS configuration is used.
+2. Go to **Authentication → Providers → Email** and enable Email provider. First link existing phone-only users to their email while preserving the same Auth user UUID (see the migration note below); then disable the **Phone** provider so no phone OTP or SMS configuration is used.
 3. Enable **Confirm email** to require verification before protected SchemeLocal features are available.
 4. Under **Authentication → URL Configuration**, set the Site URL to your deployed frontend origin.
 5. Add these Redirect URLs:
