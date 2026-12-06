@@ -45,7 +45,7 @@ def test_token_without_email_identity_rejected(client):
 def test_unverified_session_blocked_from_protected_api(client, monkeypatch):
     token = jwt.encode(
         {"sub": "11111111-1111-1111-1111-111111111111", "email": "citizen@example.gov.in",
-         "aud": "authenticated", "role": "authenticated", "iss": "https://test.supabase.co/auth/v1",
+         "session_id": "99999999-9999-9999-9999-999999999999", "aud": "authenticated", "role": "authenticated", "iss": "https://test.supabase.co/auth/v1",
          "iat": int(time.time()), "exp": int(time.time()) + 600},
         SECRET, algorithm="HS256"
     )
@@ -70,7 +70,7 @@ def test_admin_cannot_manage_roles(client, admin):
 def test_frontend_role_claims_are_ignored(client):
     fake = jwt.encode(
         {"sub": "55555555-5555-5555-5555-555555555555", "email": "fake@example.com",
-         "email_confirmed_at": int(time.time()), "aud": "authenticated", "role": "authenticated",
+         "session_id": "99999999-9999-9999-9999-999999999999", "email_confirmed_at": int(time.time()), "aud": "authenticated", "role": "authenticated",
          "user_metadata": {"role": "admin"}, "app_metadata": {"role": "super_admin"},
          "iss": "https://test.supabase.co/auth/v1", "iat": int(time.time()), "exp": int(time.time()) + 600},
         SECRET, algorithm="HS256"
