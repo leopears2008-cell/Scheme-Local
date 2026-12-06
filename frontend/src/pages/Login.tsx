@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   sendPasswordReset, signInWithEmail, signInWithGoogle, signUpWithEmail,
-  updatePassword,
+  updatePassword, currentSession,
 } from "../lib/session";
 import { supabase, supabaseConfigured } from "../lib/supabase";
 import { api } from "../lib/api";
@@ -45,6 +45,11 @@ export default function Login({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     if (!supabaseConfigured) return;
+    let active = true;
+    const isRecoveryCallback = window.location.hash.includes("type=recovery");
+    currentSession().then((session) => {
+      if (active && session && !isRecoveryCallback) onDone();
+    }).catch(() => undefined);
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
         setMode("reset");
@@ -54,7 +59,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
         onDone();
       }
     });
-    return () => data.subscription.unsubscribe();
+    return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
 
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
