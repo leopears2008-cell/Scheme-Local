@@ -21,7 +21,7 @@ def me(p: Principal = Depends(require_user_or_guest)):
     if p.is_guest:   # guests have no stored profile; say so explicitly
         return {"user_id": None, "phone": "", "role": "guest", "profile": None, "guest": True}
     profile = repo().get_profile(p)
-    if profile is None and p.full_name:
+    if p.full_name and not (profile or {}).get("display_name"):
         profile = repo().upsert_profile(p, {"display_name": p.full_name})
     return {"user_id": p.user_id, "email": p.email, "masked_email": p.masked_email,
             "full_name": p.full_name, "role": p.role, "profile": profile}
