@@ -68,7 +68,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
   };
 
   const submit = async () => {
-    if (!validEmail) { setErr("Enter a valid email address."); return; }
+    if (mode !== "reset" && !validEmail) { setErr("Enter a valid email address."); return; }
     if (mode === "signup") {
       if (!fullName.trim()) { setErr("Enter your full name."); return; }
       if (!validPassword) { setErr("Password must be at least 10 characters and include uppercase, lowercase and a number."); return; }
@@ -106,10 +106,10 @@ export default function Login({ onDone }: { onDone: () => void }) {
         <h3>{title}</h3>
         <p className="muted small">Secure email authentication powered by Supabase. No SMS or paid SMS provider is required.</p>
         {(mode === "signup") && <label>Full name<input autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={100} /></label>}
-        <label>Email address<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} /></label>
+        {mode !== "reset" && <label>Email address<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} /></label>}
         {(mode === "login" || mode === "signup" || mode === "reset") && <label>{mode === "reset" ? "New password" : "Password"}<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} /></label>}
         {(mode === "signup" || mode === "reset") && <label>Confirm password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} /></label>}
-        <button disabled={busy || !validEmail} onClick={submit}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Update password" : "Sign in"}</button>
+        <button disabled={busy || (mode !== "reset" && !validEmail)} onClick={submit}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Update password" : "Sign in"}</button>
         {mode === "login" && <button className="link" disabled={busy} onClick={() => { setMode("forgot"); setErr(""); setMessage(""); }}>Forgot password?</button>}
         {mode === "login" && <button className="filebtn" disabled={busy} onClick={() => void run(signInWithGoogle)}>Continue with Google</button>}
         {mode !== "reset" && <p className="small muted">{mode === "login" ? "New to SchemeLocal? " : "Already have an account? "}<button className="link" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setErr(""); setMessage(""); }}>{mode === "login" ? "Create account" : "Sign in"}</button></p>}
