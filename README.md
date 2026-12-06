@@ -152,7 +152,7 @@ sequenceDiagram
 |---|---|
 | Frontend | Vite, TypeScript, Node 20 |
 | Backend | Python 3.12, Uvicorn (ASGI) |
-| Auth & database | Supabase (phone sign-in, Postgres with RLS) |
+| Auth & database | Supabase (email/password + optional Google OAuth, Postgres with RLS) |
 | AI | Google Gemini (chat, voice, OCR) |
 | Retrieval | Optional Chroma vector index, otherwise in-memory TF-IDF fallback |
 | Hosting | Render (backend), Vercel (frontend) |
@@ -219,7 +219,7 @@ npm run dev
 | `SUPABASE_ANON_KEY` | Supabase anonymous key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase credential |
 | `SUPABASE_JWT_SECRET` | Optional legacy JWT secret; configure only if required |
-| `SUPER_ADMIN_PHONES` | E.164 phone numbers bootstrapped as administrators |
+| `SUPER_ADMIN_EMAILS` | Verified email addresses bootstrapped as administrators |
 | `ALLOWED_SOURCE_DOMAINS` | Optional source-domain allowlist |
 | `CORS_ORIGINS` | Comma-separated frontend origins |
 | `TRUST_PROXY` | Whether proxy headers may be trusted |
@@ -252,7 +252,7 @@ npm run dev
 
 1. Read `supabase/README.md`.
 2. Run `supabase/migrations/0001_init.sql` in the Supabase SQL editor, followed by any later migrations in repository order.
-3. Configure an SMS provider in Supabase if phone sign-in is required.
+3. Enable Supabase Email provider and email confirmation. Add `/auth/callback` to the allowed redirect URLs. Configure Google OAuth in Supabase only if Google sign-in is desired.
 
 ### Seeding scheme data
 
