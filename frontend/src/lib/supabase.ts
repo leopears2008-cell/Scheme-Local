@@ -9,7 +9,7 @@ const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 export const supabaseConfigured = Boolean(url && anon);
 export const supabase = supabaseConfigured
-  ? createClient(url!, anon!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } })
+  ? createClient(url!, anon!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
   : (null as unknown as ReturnType<typeof createClient>);
 
 import { getGuestToken } from "./guest";
