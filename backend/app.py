@@ -34,7 +34,7 @@ app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_cred
 app.include_router(schemes.router)
 app.include_router(eligibility.router)
 app.include_router(guest.router)     # public: starts a limited guest session
-app.include_router(auth.router)      # public: citizen OTP and email authentication
+app.include_router(auth.router)      # public: Supabase email-authentication status
 # protected: AI, OCR, voice, PDFs, user data, admin
 for r in (chat, ocr, forms, voice, tracker, account, admin):
     app.include_router(r.router)
