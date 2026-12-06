@@ -24,6 +24,7 @@ class Principal:
     token: str
     iat: int
     email: str = ""
+    full_name: str = ""
     email_verified: bool = False
     _role: str | None = field(default=None, repr=False)
 
@@ -124,6 +125,7 @@ def optional_user(authorization: str | None = Header(None)) -> Principal | None:
         token=token,
         iat=int(claims.get("iat", 0)),
         email=email,
+        full_name=str((claims.get("user_metadata") or {}).get("full_name") or (claims.get("user_metadata") or {}).get("name") or "")[:100],
         email_verified=verified,
     )
 
