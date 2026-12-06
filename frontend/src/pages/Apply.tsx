@@ -4,8 +4,6 @@ import { useApp } from "../lib/state";
 import { currentSession } from "../lib/session";
 import { supabase, supabaseConfigured } from "../lib/supabase";
 
-const API_BASE = (import.meta.env.VITE_API_URL as string) || "http://localhost:8000";
-
 type Overlay = Awaited<ReturnType<typeof api.scanForm>> & { image: string };
 
 export default function Apply({ initial, go }: { initial: string; go: (t: any, opt?: any) => void }) {
