@@ -26,8 +26,8 @@ services:
         sync: false            # only if your project uses the legacy HS256 secret
       - key: GEMINI_API_KEY
         sync: false            # secret; server only
-      - key: SUPER_ADMIN_PHONES
-        sync: false            # E.164, comma separated; bootstrap only
+      - key: SUPER_ADMIN_EMAILS
+        sync: false            # verified email addresses, comma separated; bootstrap only
       - key: GUEST_ENABLED
         value: "true"          # guests: no OTP, no password, limited to schemes, eligibility and chat
       - key: GUEST_TOKEN_SECRET
