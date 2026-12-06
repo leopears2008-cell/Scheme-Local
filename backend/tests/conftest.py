@@ -18,7 +18,7 @@ config.ENV = "development"
 def mint(sub: str, phone: str = "+919876543210", role: str = "authenticated", iat=None, exp_in=3600, aud="authenticated", email: str = "citizen@example.gov.in", phone_verified: bool = True, email_verified: bool = True):
     now = int(time.time()) if iat is None else iat
     payload = {
-        "sub": sub, "phone": phone, "role": role, "aud": aud, "iss": f"{config.SUPABASE_URL}/auth/v1",
+        "sub": sub, "phone": phone, "role": role, "aud": aud, "session_id": "99999999-9999-9999-9999-999999999999", "iss": f"{config.SUPABASE_URL}/auth/v1",
         "iat": now, "exp": now + exp_in, "phone_verified": phone_verified, "email_verified": email_verified
     }
     if email:
