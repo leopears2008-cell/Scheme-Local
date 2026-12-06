@@ -59,7 +59,7 @@ class Principal:
 
 def decode_token(token: str) -> dict:
     try:
-        common = dict(audience="authenticated", options={"require": ["exp", "sub", "aud"]}, leeway=10)
+        common = dict(audience="authenticated", options={"require": ["exp", "sub", "aud", "session_id"]}, leeway=10)
         if config.SUPABASE_URL:
             common["issuer"] = f"{config.SUPABASE_URL}/auth/v1"
         if config.SUPABASE_JWT_SECRET:
