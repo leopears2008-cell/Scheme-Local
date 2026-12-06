@@ -50,6 +50,8 @@ export default function Login({ onDone }: { onDone: () => void }) {
         setMode("reset");
         setMessage("Choose a new password for your account.");
         setErr("");
+      } else if (event === "SIGNED_IN") {
+        onDone();
       }
     });
     return () => data.subscription.unsubscribe();
