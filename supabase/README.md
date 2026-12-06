@@ -13,4 +13,8 @@
 9. Set `SUPABASE_SERVICE_ROLE_KEY` only on the backend when required by server-side database operations. Never put it in frontend variables or commit it.
 10. Set `SUPER_ADMIN_EMAILS` on Render to a comma-separated list of verified administrator email addresses. Existing role assignments in `public.user_roles` are preserved.
 
+## Existing phone-only accounts
+
+Existing profile, application, bookmark and role rows remain attached to their original `auth.users.id`. A newly registered email account receives a new UUID and is not automatically merged with a prior phone-only identity. To preserve an existing citizen's history, link the verified email to that same Supabase Auth user before the citizen creates a separate email account. Do not delete or recreate the existing `auth.users` row. Any administrative migration must verify account ownership and preserve the original UUID.
+
 Signup, password login, confirmation links, password reset and Google OAuth are handled by Supabase Auth. SchemeLocal does not send SMS and does not require Twilio, Vonage, MessageBird or another paid SMS provider.
