@@ -106,7 +106,7 @@ class SupabaseRepo:
         return self._rest("GET", "profiles", p=p, params={"id": f"eq.{p.user_id}", "select": "*"}, single=True)
 
     def upsert_profile(self, p, fields):
-        row = {"id": p.user_id, "phone": p.phone, **fields}
+        row = {"id": p.user_id, **({"phone": p.phone} if p.phone else {}), **fields}
         return self._rest("POST", "profiles", p=p, json=row, prefer="resolution=merge-duplicates,return=representation", single=True)
 
     # --- service role (only after role checks in the API layer)
