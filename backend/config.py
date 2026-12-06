@@ -44,10 +44,6 @@ MAX_BODY_BYTES = int(os.environ.get("MAX_BODY_BYTES", str(1_000_000)))
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", str(12_000_000)))  # base64 images/audio
 GEMINI_TIMEOUT_S = int(os.environ.get("GEMINI_TIMEOUT_S", "45"))
 VERIFICATION_VALIDITY_DAYS = int(os.environ.get("VERIFICATION_VALIDITY_DAYS", "180"))
-# Demo sign-in: lets named judge accounts (email + password) use Talk/Docs/Apply/Track WITHOUT an SMS.
-# Default off. When off, phone-verified sign-in is required everywhere. Never enable in a real public launch.
-DEMO_AUTH_ENABLED = os.environ.get("DEMO_AUTH_ENABLED", "false").lower() == "true"
-DEMO_AUTH_EMAILS = [e.strip().lower() for e in os.environ.get("DEMO_AUTH_EMAILS", "").split(",") if e.strip()]
 # Guest sessions: no OTP or password. Off in production unless explicitly enabled AND a secret is set.
 GUEST_ENABLED = os.environ.get("GUEST_ENABLED", "true" if os.environ.get("ENV", "development") != "production" else "false").lower() == "true"
 GUEST_TOKEN_SECRET = os.environ.get("GUEST_TOKEN_SECRET", "")
