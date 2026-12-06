@@ -252,7 +252,7 @@ npm run dev
 
 1. Read `supabase/README.md`.
 2. Run `supabase/migrations/0001_init.sql` in the Supabase SQL editor, followed by any later migrations in repository order.
-3. Enable Supabase Email provider and email confirmation. Add `/auth/callback` to the allowed redirect URLs. Configure Google OAuth in Supabase only if Google sign-in is desired.
+3. Enable Supabase Email provider and email confirmation. Disable the Phone provider. Add `/auth/callback` to the allowed redirect URLs. Configure Google OAuth in Supabase only if Google sign-in is desired.
 
 ### Seeding scheme data
 
