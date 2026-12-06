@@ -34,7 +34,7 @@ function GuestStart({ onDone }: { onDone: () => void }) {
 }
 
 export default function Login({ onDone }: { onDone: () => void }) {
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>(() => window.location.hash.includes("type=recovery") ? "reset" : "login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
