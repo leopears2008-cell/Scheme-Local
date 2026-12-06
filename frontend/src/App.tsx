@@ -21,6 +21,7 @@ export default function App() {
   const { t, lang, setLang } = useApp();
   // Show the Sahayak hero page on a fresh visit; honor any valid page in the URL hash.
   const [tab, setTab] = useState<Tab>(() => {
+    if (location.pathname === "/auth/callback") return "login";
     const raw = location.hash.slice(1).split("?")[0] as Tab;
     return (TABS as readonly string[]).includes(raw) ? (raw as Tab) : "sahayak";
   });
