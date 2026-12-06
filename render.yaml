@@ -38,10 +38,6 @@ services:
         value: "40"
       - key: GUEST_SESSIONS_PER_IP_PER_HOUR
         value: "5"
-      - key: DEMO_AUTH_ENABLED
-        value: "false"         # set "true" ONLY for a judging session; then list demo emails below
-      - key: DEMO_AUTH_EMAILS
-        sync: false            # comma-separated judge emails, e.g. judge1@example.com,judge2@example.com
       - key: ALLOW_JSON_FALLBACK
         value: "false"         # "true" only if the Supabase table is not seeded yet (serves bundled JSON, logs a warning)
       - key: ALLOWED_SOURCE_DOMAINS
