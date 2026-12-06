@@ -20,7 +20,7 @@ class ProfileIn(BaseModel):
 def me(p: Principal = Depends(require_user_or_guest)):
     if p.is_guest:   # guests have no stored profile; say so explicitly
         return {"user_id": None, "phone": "", "role": "guest", "profile": None, "guest": True}
-    return {"user_id": p.user_id, "phone": p.masked_phone, "role": p.role, "profile": repo().get_profile(p)}
+    return {"user_id": p.user_id, "email": p.email, "masked_email": p.masked_email, "role": p.role, "profile": repo().get_profile(p)}
 
 
 @router.put("/me/profile")
