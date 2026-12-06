@@ -42,14 +42,17 @@ def test_token_without_email_identity_rejected(client):
     assert client.get(BASE, headers=hdr(token)).status_code == 401
 
 
-def test_unverified_session_blocked_from_protected_api(client):
+def test_unverified_session_blocked_from_protected_api(client, monkeypatch):
     token = jwt.encode(
         {"sub": "11111111-1111-1111-1111-111111111111", "email": "citizen@example.gov.in",
          "aud": "authenticated", "role": "authenticated", "iss": "https://test.supabase.co/auth/v1",
          "iat": int(time.time()), "exp": int(time.time()) + 600},
         SECRET, algorithm="HS256"
     )
-    assert client.get(BASE, headers=hdr(token)).status_code == 503 or client.get(BASE, headers=hdr(token)).status_code == 401
+    from types import SimpleNamespace
+    import security.auth as auth_module
+    monkeypatch.setattr(auth_module.httpx, "get", lambda *args, **kwargs: SimpleNamespace(status_code=200, json=lambda: {"email": "citizen@example.gov.in", "email_confirmed_at": None}))
+    assert client.get(BASE, headers=hdr(token)).status_code == 403
 
 
 def test_citizen_cannot_reach_admin(client, citizen):
