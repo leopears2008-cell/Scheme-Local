@@ -33,7 +33,7 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")                  # public key; RLS protects data
 SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")  # SERVER ONLY, bypasses RLS
 SUPABASE_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET", "")              # legacy HS256 projects; leave empty to use JWKS
-SUPER_ADMIN_PHONES = [p.strip() for p in os.environ.get("SUPER_ADMIN_PHONES", "").split(",") if p.strip()]  # E.164, bootstrap only
+SUPER_ADMIN_EMAILS = [e.strip().lower() for e in os.environ.get("SUPER_ADMIN_EMAILS", "").split(",") if e.strip()]  # verified emails, bootstrap only
 CORS_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 TRUST_PROXY = os.environ.get("TRUST_PROXY", "false").lower() == "true"       # true on Render (client IP from X-Forwarded-For)
 ALLOWED_SOURCE_DOMAINS = [d.strip() for d in os.environ.get("ALLOWED_SOURCE_DOMAINS", "").split(",") if d.strip()]
