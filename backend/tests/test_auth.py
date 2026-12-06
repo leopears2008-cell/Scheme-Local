@@ -51,6 +51,8 @@ def test_unverified_session_blocked_from_protected_api(client, monkeypatch):
     )
     from types import SimpleNamespace
     import security.auth as auth_module
+    import config
+    monkeypatch.setattr(config, "SUPABASE_ANON_KEY", "test-public-anon-key")
     monkeypatch.setattr(auth_module.httpx, "get", lambda *args, **kwargs: SimpleNamespace(status_code=200, json=lambda: {"email": "citizen@example.gov.in", "email_confirmed_at": None}))
     assert client.get(BASE, headers=hdr(token)).status_code == 403
 
