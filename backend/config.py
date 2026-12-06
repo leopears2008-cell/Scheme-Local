@@ -37,7 +37,7 @@ SUPER_ADMIN_EMAILS = [e.strip().lower() for e in os.environ.get("SUPER_ADMIN_EMA
 CORS_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 TRUST_PROXY = os.environ.get("TRUST_PROXY", "false").lower() == "true"       # true on Render (client IP from X-Forwarded-For)
 ALLOWED_SOURCE_DOMAINS = [d.strip() for d in os.environ.get("ALLOWED_SOURCE_DOMAINS", "").split(",") if d.strip()]
-FRESH_LOGIN_MINUTES = int(os.environ.get("FRESH_LOGIN_MINUTES", "15"))       # admin verify/reject needs a recent OTP login
+FRESH_LOGIN_MINUTES = int(os.environ.get("FRESH_LOGIN_MINUTES", "15"))       # admin verify/reject needs a recent sign-in
 RATE_LIMIT_DEFAULT = int(os.environ.get("RATE_LIMIT_DEFAULT", "120"))        # requests / minute / client
 RATE_LIMIT_AI = int(os.environ.get("RATE_LIMIT_AI", "20"))                   # chat, OCR, voice, translate
 MAX_BODY_BYTES = int(os.environ.get("MAX_BODY_BYTES", str(1_000_000)))
