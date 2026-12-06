@@ -1,39 +1,76 @@
 import { clearGuestSession } from "./guest";
 import { supabase, supabaseConfigured } from "./supabase";
 
-/** Phone-OTP sign-in. Phone must be E.164 (+91...). Supabase sends the SMS through its configured provider. */
-export async function sendOtp(phone: string) {
-  if (!/^\+[1-9]\d{7,14}$/.test(phone)) throw new Error("Enter your mobile number with country code, e.g. +91 98765 43210");
-  const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: true } });
+const callbackUrl = () => `${window.location.origin}/auth/callback`;
+
+export async function signUpWithEmail(email: string, password: string, fullName: string) {
+  if (!supabaseConfigured) throw new Error("Email authentication is not configured.");
+  const normalizedEmail = email.trim().toLowerCase();
+  const { data, error } = await supabase.auth.signUp({
+    email: normalizedEmail,
+    password,
+    options: {
+      data: { full_name: fullName.trim() },
+      emailRedirectTo: callbackUrl(),
+    },
+  });
   if (error) throw error;
-}
-export async function verifyOtp(phone: string, token: string) {
-  if (!/^\d{4,8}$/.test(token)) throw new Error("Enter the code from the SMS");
-  const { data, error } = await supabase.auth.verifyOtp({ phone, token, type: "sms" });
-  if (error) throw error;
-  return data.session;
-}
-export async function signOut() {
-  clearGuestSession();
-  if (supabaseConfigured) await supabase.auth.signOut();
-}
-export async function currentSession() {
-  if (!supabaseConfigured) return null;
-  return (await supabase.auth.getSession()).data.session;
-}
-export function onAuthChange(cb: (signedIn: boolean) => void) {
-  if (!supabaseConfigured) return () => undefined;
-  const { data } = supabase.auth.onAuthStateChange((_e, s) => cb(Boolean(s)));
-  return () => data.subscription.unsubscribe();
+  return data;
 }
 
-/**
- * Demo sign-in for named judge accounts (email + password, no SMS). The backend accepts these only when
- * DEMO_AUTH_ENABLED=true and the email is on DEMO_AUTH_EMAILS. Shown only when VITE_DEMO_AUTH=true.
- */
-export async function signInDemo(email: string, password: string) {
-  if (!supabaseConfigured) throw new Error("Sign-in is not configured on this site.");
-  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+export async function signInWithEmail(email: string, password: string) {
+  if (!supabaseConfigured) throw new Error("Email authentication is not configured.");
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim().toLowerCase(),
+    password,
+  });
   if (error) throw error;
   return data.session;
+}
+
+export async function sendPasswordReset(email: string) {
+  if (!supabaseConfigured) throw new Error("Email authentication is not configured.");
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+    redirectTo: callbackUrl(),
+  });
+  if (error) throw error;
+}
+
+export async function updatePassword(password: string) {
+  if (!supabaseConfigured) throw new Error("Email authentication is not configured.");
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
+export async function signInWithGoogle() {
+  if (!supabaseConfigured) throw new Error("Email authentication is not configured.");
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: callbackUrl() },
+  });
+  if (error) throw error;
+}
+
+export async function signOut() {
+  clearGuestSession();
+  if (supabaseConfigured) {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+  }
+  localStorage.removeItem("msg_applicant_token");
+  localStorage.removeItem("msg_phone_verified");
+  localStorage.removeItem("msg_user_phone");
+}
+
+export async function currentSession() {
+  if (!supabaseConfigured) return null;
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  return data.session;
+}
+
+export function onAuthChange(cb: (signedIn: boolean) => void) {
+  if (!supabaseConfigured) return () => undefined;
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => cb(Boolean(session)));
+  return () => data.subscription.unsubscribe();
 }
