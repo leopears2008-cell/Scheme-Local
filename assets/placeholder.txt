@@ -1,0 +1,159 @@
+<div align="center">
+
+# 🏛️ MySchemeGuide
+
+### *Your Voice. Your Benefits. Your Future.*
+
+An AI assistant that helps citizens discover government schemes they qualify for, in their own language, in plain words.
+
+<br/>
+
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Gemini](https://img.shields.io/badge/Google_Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+
+<br/>
+
+<img src="assets/demo.gif" alt="MySchemeGuide demo" width="780"/>
+
+</div>
+
+---
+
+## 💡 Why MySchemeGuide?
+
+Millions of eligible citizens never claim the benefits meant for them. Scheme information is scattered across portals, written in complex language, and mostly available in English.
+
+**MySchemeGuide** removes those barriers. Ask a question the way you would ask a neighbour, and get a clear, trustworthy answer in your own language.
+
+---
+
+## ✨ Features
+
+| | Feature | Description | Status |
+|---|---|---|---|
+| 💬 | **Talk** | Ask in everyday, natural language | ✅ Text live · 🚧 Voice in progress |
+| 🔎 | **Find** | Get matching central and state schemes with benefits | ✅ Live |
+| ✅ | **Check Eligibility** | See whether you qualify, step by step | 🚧 In development |
+| 📄 | **Ready** | Required documents and application links | 📝 Planned |
+| 🌐 | **Multilingual** | English, Hindi, Tamil and more | 🚧 Expanding |
+
+---
+
+## 🧠 How It Works
+
+```mermaid
+flowchart LR
+    A[👤 Citizen asks a question] --> B[⚛️ React frontend]
+    B --> C[⚡ FastAPI backend]
+    C --> D[(📚 Verified scheme data)]
+    D --> E[🔍 RAG retrieval]
+    E --> F[🤖 Gemini]
+    F --> G[💬 Simple answer in the user's language]
+```
+
+1. The citizen asks a question by text (voice coming soon).
+2. The backend retrieves the most relevant verified scheme information.
+3. Gemini turns it into a short, simple answer in the same language.
+
+Because answers are grounded in official scheme data (RAG), the assistant stays accurate instead of guessing.
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | React.js |
+| **Backend** | Python, FastAPI |
+| **AI** | Google Gemini + Retrieval-Augmented Generation |
+| **Database & Auth** | Supabase (Postgres, Auth, Row Level Security) |
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Python 3.10+
+- Node.js 18+
+- A [Google Gemini API key](https://aistudio.google.com/)
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/<your-username>/<repo-name>.git
+cd <repo-name>
+```
+
+### 2. Start the backend
+
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env            # then add your GEMINI_API_KEY
+uvicorn main:app --reload
+```
+
+### 3. Start the frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the URL shown in your terminal and start asking.
+
+### 🔐 Environment variables
+
+| Variable | Purpose |
+|---|---|
+| `GEMINI_API_KEY` | Powers answers and RAG |
+| `SUPABASE_URL` | Your Supabase project URL |
+| `SUPABASE_ANON_KEY` | Public client key |
+
+> Never commit your `.env` file. Only commit `.env.example`.
+
+---
+
+## 🗺️ Roadmap
+
+- [x] Text-based scheme search
+- [x] Central schemes knowledge base
+- [ ] Voice input and spoken answers
+- [ ] Eligibility checker
+- [ ] Phone OTP login for citizens and admins
+- [ ] Admin dashboard to verify scheme data
+- [ ] More states and more languages
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome.
+
+1. Fork the repo
+2. Create a branch: `git checkout -b feature/your-feature`
+3. Commit your changes: `git commit -m "Add your feature"`
+4. Push and open a Pull Request
+
+---
+
+## ⚠️ Disclaimer
+
+MySchemeGuide provides guidance only. Always confirm scheme details and eligibility on the official government portal before applying.
+
+---
+
+<div align="center">
+
+**Built with ❤️ to make public benefits reach the people who need them.**
+
+⭐ Star this repo if you find it useful
+
+</div>
